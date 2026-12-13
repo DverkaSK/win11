@@ -42,6 +42,10 @@ if ($cfg.RemoveOneDrive) {
 Write-Host '== 4/4 Wi-Fi, power plan, certificates ==' -ForegroundColor Cyan
 Get-ChildItem (Join-Path $here 'wifi') -Filter *.xml -ErrorAction SilentlyContinue | ForEach-Object { netsh wlan add profile filename="$($_.FullName)" user=all | Out-Null; Write-Host "Wi-Fi: $($_.BaseName)" }
 powercfg /setactive SCHEME_MIN; Write-Host 'Power plan: High performance'
+if ($cfg.NeverSleep) {   # no sleep, hibernate, monitor-off or disk-off timers (0 = never), mains and battery
+    foreach ($t in 'monitor-timeout', 'standby-timeout', 'hibernate-timeout', 'disk-timeout') { foreach ($p in 'ac', 'dc') { powercfg /change "$t-$p" 0 } }
+    Write-Host 'Power: never sleep, monitors never turn off'
+}
 Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyContinue | ForEach-Object {
     Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Write-Host "Root cert: $($_.BaseName)" }
 if ($cfg.CleanDesktop) {

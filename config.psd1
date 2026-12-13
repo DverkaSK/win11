@@ -48,6 +48,7 @@
     # OneDrive is removed by first-boot\remove-onedrive.ps1, NOT by Win11Debloat: that one would uninstall it
     # without first moving the files that really are on disk.
     RemoveOneDrive   = $true
+    NeverSleep       = $true    # power plan: no sleep / hibernate / monitor-off timers
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
     DebloatSwitches  = @('DisableTelemetry', 'DisableSuggestions', 'DisableNotifications', 'DisableLockscreenTips', 'DisableStartAllApps',
                          'DisableStartPhoneLink', 'DisableBing', 'DisableSettings365Ads', 'EnableDarkMode', 'RevertContextMenu',
