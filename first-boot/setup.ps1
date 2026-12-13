@@ -44,6 +44,10 @@ Get-ChildItem (Join-Path $here 'wifi') -Filter *.xml -ErrorAction SilentlyContin
 powercfg /setactive SCHEME_MIN; Write-Host 'Power plan: High performance'
 Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyContinue | ForEach-Object {
     Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Write-Host "Root cert: $($_.BaseName)" }
+if ($cfg.CleanDesktop) {
+    Write-Host '== Desktop: delete all shortcuts ==' -ForegroundColor Cyan
+    try { & (Join-Path $here 'clean-desktop.ps1') | Select-Object -Last 1 } catch { Write-Host "Desktop cleanup FAILED: $_" -ForegroundColor Red }
+}
 
 Write-Host "== Account name -> $($cfg.NewUser) ==" -ForegroundColor Cyan
 $me = $env:USERNAME
