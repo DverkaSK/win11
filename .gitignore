@@ -1,0 +1,18 @@
+﻿# this machine's values (users, disk serial, ISO, certs); template: config.local.example.psd1
+config.local.psd1
+
+# per-machine outputs never belong in git
+*.log
+*.csv
+install-log.csv
+wifi/
+certs/
+drivers/
+apps.txt
+all-programs.txt
+winget-apps.json
+startup-old.txt
+manual-programs.txt
+*windows-key*.txt
+*.db
+*.reg

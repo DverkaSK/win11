@@ -1,0 +1,55 @@
+# Shared settings. Machine-specific values (users, target disk, ISO, certs) live in config.local.psd1
+# (git-ignored; template: config.local.example.psd1), which overrides any key here.
+@{
+    # --- Where -------------------------------------------------------------------------
+    TargetRoot       = 'W:'                        # letter the new Windows partition gets while we run from the old one
+    WorkDir          = 'D:\WinInstall'             # durable place on another disk: ISO, drivers, BCD/hive backups, logs, Wi-Fi export
+
+    # --- Windows image -----------------------------------------------------------------
+    ImageName        = 'Windows 11 Pro'            # picked from install.wim by name (index differs between ISOs)
+    Locale           = 'ru-RU'
+
+    # --- What to copy ------------------------------------------------------------------
+    # Profile root is copied whole except these (AppData is handled selectively below).
+    ProfileExcludeDirs  = @('AppData')
+    ProfileExcludeFiles = @('NTUSER.DAT*', 'ntuser.dat*', 'ntuser.ini', 'UsrClass.dat*', 'desktop.ini')
+    # Roaming: everything except these.
+    RoamingExclude   = @('Microsoft', 'NVIDIA')
+    # Local: only these (the rest is caches or comes back with installers).
+    LocalInclude     = @('Programs', 'Google', 'Perplexity', 'Yandex', 'CapCut', 'Everything', 'Zed', 'OpenCode',
+                         'rustdesk', 'TeamSpeak', 'Battlestate Games', 'BatteryHub', 'agy', 'ffcompress')
+    LocalLowInclude  = @('CyberneticWalrus', 'Battlestate Games')
+    # Bits of Roaming\Microsoft / Local\Microsoft that carry user settings.
+    MicrosoftDirs    = @('Roaming\Microsoft\Windows\Themes', 'Local\Microsoft\Windows\Themes', 'Local\Microsoft\Windows\Fonts',
+                         'Roaming\Microsoft\Windows\Start Menu\Programs', 'Roaming\Microsoft\Internet Explorer\Quick Launch',
+                         'Roaming\Microsoft\Windows\PowerShell', 'Roaming\Microsoft\Windows\Recent\AutomaticDestinations',
+                         'Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState')
+    # Folders in C:\ root to copy as-is.
+    RootDirs         = @('adb', 'demo', 'fake-libreoffice', 'ghidra', 'home', 'mingw64', 'msys64', 'opt', 'SCANNER', 'tmp', 'wt')
+    # Extra C:\Windows content (custom cursor scheme etc.).
+    WindowsDirs      = @('Cursors\W11 Cursor Dark Free')
+    # Parked on ParkDir instead of the new system disk (paths relative to the profile).
+    ParkPaths        = @('AppData\Roaming\PrismLauncher', 'AppData\Roaming\.minecraft', 'AppData\Roaming\Minecraft Bedrock',
+                         'AppData\Local\Programs\PrismLauncher')
+
+    # --- Apps ----------------------------------------------------------------------------
+    WingetTimeoutMin = 20                          # per package in first-boot\setup.ps1; a hung download is killed and logged as 'timeout'
+    # winget ids installed on the new system in addition to `winget export` of the old one.
+    ExtraWingetIds   = @('Google.Chrome', 'Mozilla.Firefox.ru', 'DBeaver.DBeaver.Community', 'qBittorrent.qBittorrent',
+                         'RustDesk.RustDesk', 'TimKosse.FileZilla.Client', 'Postman.Postman', 'MSYS2.MSYS2',
+                         'File-New-Project.EarTrumpet', 'mitmproxy.mitmproxy')
+
+    # --- Win11Debloat (detected on the old system with tools\w11d-detect.ps1) ----------------
+    DebloatApps      = @('Clipchamp.Clipchamp', 'Microsoft.BingNews', 'Microsoft.BingSearch', 'Microsoft.BingWeather', 'Microsoft.GetHelp',
+                         'Microsoft.MicrosoftOfficeHub', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.MicrosoftStickyNotes',
+                         'Microsoft.PowerAutomateDesktop', 'Microsoft.ScreenSketch', 'Microsoft.Todos', 'Microsoft.WindowsAlarms',
+                         'Microsoft.WindowsCamera', 'Microsoft.WindowsFeedbackHub', 'Microsoft.WindowsSoundRecorder', 'Microsoft.Xbox.TCUI',
+                         'Microsoft.YourPhone', 'MicrosoftCorporationII.QuickAssist')
+    # OneDrive is removed by first-boot\remove-onedrive.ps1, NOT by Win11Debloat: that one would uninstall it
+    # without first moving the files that really are on disk.
+    RemoveOneDrive   = $true
+    DebloatSwitches  = @('DisableTelemetry', 'DisableSuggestions', 'DisableNotifications', 'DisableLockscreenTips', 'DisableStartAllApps',
+                         'DisableStartPhoneLink', 'DisableBing', 'DisableSettings365Ads', 'EnableDarkMode', 'RevertContextMenu',
+                         'DisableMouseAcceleration', 'DisableStickyKeys', 'HideSearchTb', 'HideTaskview', 'HideChat', 'DisableFastStartup',
+                         'ExplorerToThisPC', 'ShowKnownFileExt', 'ShowHiddenFolders', 'DisableWidgets', 'DisableCopilot', 'DisableRecall')
+}
