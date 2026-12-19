@@ -6,7 +6,7 @@
 #
 # A test signal "6 s room noise + speech + the rest of the room noise" goes through Benchmark.exe from Equalizer APO,
 # i.e. the very engine and plugins the mic uses (a "Device: MicLab" section is added to config.txt for that time;
-# the live mic section is not touched), then through Opus like a Telegram voice message (-OpusKbps 0 = skip),
+# the live mic section is not touched), then through Opus like a Telegram voice message (24 kbit/s; -OpusKbps 0 = skip),
 # and tools\mic-lab.py scores it with DNSMOS (Microsoft's P.835 model: voice / background / overall, 1..5) and measures
 # level, peaks, the pauses, room tones, musical noise ("metal"), cut word starts, spectrum.
 # A variant may start with "# lab-pre: script.py args": test.wav goes through that Python script first (prototypes).
@@ -15,7 +15,7 @@ param(
     [string]$Record,
     [int]$Seconds = 20,
     [string[]]$Variants,
-    [int]$OpusKbps = 32,
+    [int]$OpusKbps = 24,   # Telegram voice messages come out at about 25 kbit/s
     [string]$Lab = (Join-Path $env:LOCALAPPDATA 'mic-lab')
 )
 $ErrorActionPreference = 'Stop'

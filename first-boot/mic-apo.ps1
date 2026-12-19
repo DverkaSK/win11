@@ -1,6 +1,6 @@
 ﻿# Microphone processing without SteelSeries GG / Sonar: Equalizer APO (GPLv2) on the mic endpoint with a VST chain
-# high-pass -> DeepFilterNet noise suppression -> EQ -> ReaGate expander -> TDR Kotelnikov compressor -> LoudMax
-# limiter (mic-apo.txt, picked with tools\mic-lab.ps1).
+# high-pass -> Dehum (fan tones) -> DeepFilterNet noise suppression -> light EQ -> ReaGate expander -> TDR Kotelnikov
+# compressor -> LoudMax limiter (mic-apo.txt, picked with tools\mic-lab.ps1).
 # Does what Equalizer APO's Device Selector does when the device is ticked, without its window, then sets the mic's
 # own level and the default devices. Settings: MicApo in config.psd1. Rerun after replacing the mic.
 #
@@ -10,7 +10,8 @@
 # Kernel-PnP/Configuration) it runs with -Guard, which turns off the DisableMics mics, gives a new AM8 endpoint the
 # effect and the level, and makes the AM8 the default mic again. Nothing is downloaded in that mode.
 #
-# Plugins: DeepFilterNet VST (Rygtx/DeepFilterNet-VST, AGPL-3; the zip is checked against its SHA-256), ReaGate from
+# Plugins: Dehum (own, tools\dehum: notches the PC fan tones and follows their drift; the built DLL is in
+# first-boot\vst), DeepFilterNet VST (Rygtx/DeepFilterNet-VST, AGPL-3; the zip is checked against its SHA-256), ReaGate from
 # Cockos' ReaPlugs (freeware; the installer has no silent mode, so 7-Zip unpacks it after its signature is checked),
 # TDR Kotelnikov and LoudMax (freeware, closed source). All downloaded from their authors' sites, not kept in the repo.
 param([switch]$Guard)
@@ -77,6 +78,15 @@ if (-not $Guard) {
         if (-not $src) { throw "no $($p.Dll) in $($p.Url)" }
         Copy-Item $src (Join-Path $vst $p.Dll) -Force
         Write-Host "Mic: + $($p.Dll)"
+    }
+    # Dehum: own plugin (tools\dehum), built copy in first-boot\vst; updated when it changes. A loaded DLL cannot be
+    # overwritten but can be renamed, and the audio engine picks the new one up when config.txt is rewritten below.
+    $own = Join-Path $here 'vst\Dehum.dll'; $dst = Join-Path $vst 'Dehum.dll'
+    if ((Test-Path $own) -and (-not (Test-Path $dst) -or (Get-FileHash $own).Hash -ne (Get-FileHash $dst).Hash)) {
+        Get-ChildItem $vst -Filter 'Dehum.dll.old*' | Remove-Item -ErrorAction SilentlyContinue
+        try { Copy-Item $own $dst -Force -ErrorAction Stop }
+        catch { Rename-Item $dst "Dehum.dll.old$(Get-Date -Format yyyyMMddHHmmss)"; Copy-Item $own $dst }
+        Write-Host 'Mic: + Dehum.dll'
     }
 }
 

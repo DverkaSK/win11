@@ -11,9 +11,13 @@ Metrics (per output file):
   pause    median level in the pauses, dBFS; -90 and below = digital silence, which sounds like the line drops out
   pjit     std of the pause level, dB; high = the noise floor pumps or the gate chatters
   hum      loudest room tone (found in the raw pauses: hum, fans) left in the pauses, dB below the speech
+  humsp    the same under the voice (speech frames only): a drone heard while talking
+  dry      level drop 100 ms after a word ends, dB; low = the room rings on, the "talking into a bucket" sound
   warble   std of the per-band gain in speech (1-8 kHz) minus the broadband gain, dB; noise suppression that
            flickers per band makes the voice itself metallic
   onset    level of the first 60 ms of each word against the raw signal, dB; strongly negative = cut word starts
+  color    how much the chain colours the voice: RMS dB difference of the speech spectrum (1/3 octaves, 100 Hz..8 kHz)
+           from the raw voice; a "smile" EQ (boomy lows, scooped mids, bright highs) reads as hollow and metallic
   tilt     speech spectrum, dB relative to 500-2000 Hz: <250 / 250-500 / 2-5k / 5-10k
 """
 import sys, json, wave
@@ -80,6 +84,7 @@ def band_of(n):
     return np.fft.rfftfreq(n, 1 / SR)
 
 
+THIRDS = [100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000]
 HUM = []           # tonal peaks of the raw room noise, found once in main()
 HN = 2 ** 18       # 5.5 s FFT: 0.18 Hz resolution, enough to see 127.5 vs 129 Hz
 
@@ -141,6 +146,12 @@ def analyse(raw, out, pauses):
     # pauses: the loudest room tone left there, dB below the speech level
     pz = np.concatenate([out[int(a * SR):int(b * SR)] for a, b in pauses])
     r['hum'] = max(tone_db(pz, hz) for hz in HUM) - r['speech'] if HUM else float('nan')
+    # the same room tones under the voice (speech frames glued together): what is heard as a drone while talking
+    sz = np.concatenate([out[i * hop:(i + 1) * hop] for i in np.where(speech)[0]])
+    r['humsp'] = max(tone_db(sz, hz) for hz in HUM) - r['speech'] if HUM and len(sz) > HN else float('nan')
+    # dryness: median drop of the level 100 ms after a word ends; low = the room rings on ("talking into a bucket")
+    ends = [i for i in range(1, len(speech) - 3) if speech[i - 1] and not speech[i:i + 3].any()]
+    r['dry'] = float(np.median([ol[i - 1] - ol[i + 1] for i in ends])) if ends else float('nan')
 
     # speech: per-band gain flicker (after removing the broadband gain of compressor / limiter)
     Rs, Os = stft_db(raw), stft_db(out)
@@ -169,6 +180,15 @@ def analyse(raw, out, pauses):
     def band(a, b):
         return db(ls[(fr >= a) & (fr < b)].mean())
     mid = band(500, 2000)
+    # colouring: RMS difference of the speech spectrum (1/3 octaves 100 Hz..8 kHz, level-matched) from the raw voice
+    def ltas(x):
+        seg = np.concatenate([x[i * hop:(i + 1) * hop] for i in np.where(speech)[0] if (i + 1) * hop <= len(x)])
+        n = 8192; P = np.mean([np.abs(np.fft.rfft(seg[s:s + n] * np.hanning(n))) ** 2 for s in range(0, len(seg) - n, n // 2)], 0)
+        ff = np.fft.rfftfreq(n, 1 / SR)
+        v = np.array([10 * np.log10(P[(ff >= c / 2 ** (1 / 6)) & (ff < c * 2 ** (1 / 6))].sum() + 1e-20) for c in THIRDS])
+        return v - v.mean()
+    dv = ltas(out) - ltas(raw)
+    r['color'] = float(np.sqrt(np.mean((dv - dv.mean()) ** 2)))
     r['tilt'] = '/'.join(f'{band(a, b) - mid:+.0f}' for a, b in ((60, 250), (250, 500), (2000, 5000), (5000, 10000)))
     # DNSMOS on the speech stretch only (its word gaps still carry the noise): on the room-only stretches
     # its "signal" score means nothing and dragged every variant down to the same ~3.2
@@ -238,8 +258,8 @@ def main():
         r = analyse(raw, load_any(path), spec['pauses'])
         rows.append((name, r))
     cols = [('SIG', '{:4.2f}'), ('BAK', '{:4.2f}'), ('OVRL', '{:4.2f}'), ('P808', '{:4.2f}'),
-            ('speech', '{:6.1f}'), ('peak', '{:5.1f}'), ('pause', '{:6.1f}'), ('pjit', '{:4.1f}'), ('hum', '{:5.0f}'),
-            ('warble', '{:6.2f}'), ('onset', '{:5.1f}'), ('tilt', '{:>15}')]
+            ('speech', '{:6.1f}'), ('peak', '{:5.1f}'), ('pause', '{:6.1f}'), ('pjit', '{:4.1f}'), ('hum', '{:5.0f}'), ('humsp', '{:5.0f}'), ('dry', '{:4.1f}'),
+            ('warble', '{:6.2f}'), ('color', '{:5.1f}'), ('onset', '{:5.1f}'), ('tilt', '{:>15}')]
     w = max(len(n) for n, _ in rows)
     print(' ' * w + ' ' + ' '.join(f'{c:>{len(fmt.format(0) if c != "tilt" else "x" * 15)}}' for c, fmt in cols))
     for n, r in rows:
