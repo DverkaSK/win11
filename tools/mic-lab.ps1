@@ -10,7 +10,8 @@
 # and tools\mic-lab.py scores it with DNSMOS (Microsoft's P.835 model: voice / background / overall, 1..5) and measures
 # level, peaks, the pauses, room tones, musical noise ("metal"), cut word starts, spectrum.
 # A variant may start with "# lab-pre: script.py args": test.wav goes through that Python script first (prototypes).
-# Lab folder: %LOCALAPPDATA%\mic-lab (outputs are kept there to listen to). Needs Python with numpy and onnxruntime.
+# Lab folder: %LOCALAPPDATA%\mic-lab (outputs are kept there to listen to). Needs Python with numpy and onnxruntime;
+# NISQA, the score that matched the ear best, also needs torch, pandas and librosa.
 param(
     [string]$Record,
     [int]$Seconds = 20,
@@ -71,6 +72,17 @@ foreach ($m in @(@('sig_bak_ovr.onnx', '269FBEBDB513AA23CDDFBB593542ECC540284A91
         Remove-Item $file -ErrorAction SilentlyContinue; throw "DNSMOS model $($m[0]): download failed or the file changed"
     }
 }
+# NISQA (github.com/gabrielmittag/NISQA): the main score when torch, pandas and librosa are there, else skipped
+$nisqa = Join-Path $Lab 'nisqa\NISQA-master'
+& $py -I -c 'import torch, pandas, librosa' 2>$null
+if ($LASTEXITCODE) { $nisqa = $null }
+elseif (-not (Test-Path (Join-Path $nisqa 'weights\nisqa.tar'))) {
+    $zip = Join-Path $Lab 'nisqa.zip'
+    curl.exe -sSLf -o $zip 'https://github.com/gabrielmittag/NISQA/archive/refs/heads/master.zip'
+    if ($LASTEXITCODE) { throw 'NISQA download failed' }
+    Expand-Archive $zip (Join-Path $Lab 'nisqa') -Force; Remove-Item $zip
+}
+
 # test signal: room[0..6 s] + speech + room[6 s..], 48 kHz stereo 16-bit
 $dur = { param($p) [double](& $py -I -c "import wave,sys; w=wave.open(sys.argv[1]); print(w.getnframes()/w.getframerate())" $p) }
 $roomLen = & $dur (Join-Path $Lab 'room.wav'); $speechLen = & $dur (Join-Path $Lab 'speech.wav')
@@ -108,7 +120,7 @@ try {
     [IO.File]::WriteAllText($conf, $live, $utf8bom)
     Remove-Item (Join-Path $apo 'config\miclab.txt') -ErrorAction SilentlyContinue
 }
-$spec = @{ raw = $test; pauses = $pauses; outputs = $outputs; dnsmos = $model } | ConvertTo-Json -Compress -Depth 4
+$spec = @{ raw = $test; pauses = $pauses; outputs = $outputs; dnsmos = $model; nisqa = $nisqa } | ConvertTo-Json -Compress -Depth 4
 $specFile = Join-Path $Lab 'spec.json'; [IO.File]::WriteAllText($specFile, $spec)
 & $py -I (Join-Path $PSScriptRoot 'mic-lab.py') "@$specFile"
 Write-Host "outputs to listen to: $Lab\out"

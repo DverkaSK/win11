@@ -4,6 +4,9 @@ All outputs are compared with the raw test signal on the same frames: speech fra
 (so every variant is judged on identical ground), pauses are the room-noise stretches the test signal was built with.
 
 Metrics (per output file):
+  NQ/NOI/COL/DIS  NISQA (TU Berlin, 1..5) on the speech stretch: overall, noisiness, colouration (hollow / metallic /
+           boomy), discontinuity, all at the same level (-26 dBFS, it marks louder files down). Matched the listener's
+           ear here better than DNSMOS, so it comes first
   SIG/BAK/OVRL  DNSMOS P.835 (Microsoft's DNS Challenge model, 1..5) on the speech stretch: voice, background, overall
   P808     DNSMOS P.808 overall MOS, a second model as a cross-check (if model_v8.onnx and librosa are there)
   speech   active speech level, dBFS (mean RMS of 50 ms frames the raw signal marks as speech); target about -20
@@ -244,6 +247,36 @@ def dnsmos(x):
             'P808': float(np.mean(p)) if p else float('nan')}
 
 
+def nisqa(stretches, nd):
+    """NISQA (github.com/gabrielmittag/NISQA, TU Berlin): MOS plus noisiness, discontinuity, colouration (hollow,
+    tinny, metallic, boomy), loudness, 1..5. Rates all stretches in one go; needs torch, pandas, librosa."""
+    import os, tempfile, contextlib, io
+    sys.path.insert(0, nd)
+    from nisqa.NISQA_model import nisqaModel
+    tmp = tempfile.mkdtemp(prefix='miclab-nisqa-')
+    names = {}
+    for i, (n, x) in enumerate(stretches.items()):
+        f = os.path.join(tmp, f'{i:02d}.wav'); names[f'{i:02d}.wav'] = n
+        # NISQA marks louder files down (it was trained on calibrated levels): active speech to -26 dBFS for all
+        fl = frames(x, SR // 20, SR // 20); e = (fl ** 2).mean(1); act = e > e.max() * 10 ** (-30 / 10)
+        x = x * 10 ** (-26 / 20) / np.sqrt(e[act].mean() + 1e-20)
+        w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(np.clip(np.round(x * 32767), -32768, 32767).astype(np.int16).tobytes()); w.close()
+    args = {'mode': 'predict_dir', 'pretrained_model': os.path.join(nd, 'weights', 'nisqa.tar'), 'data_dir': tmp,
+            'output_dir': None, 'num_workers': 0, 'bs': 1, 'ms_channel': None, 'tr_bs_val': 1, 'tr_num_workers': 0,
+            'deg': None, 'csv_file': None, 'csv_deg': None}
+    cwd = os.getcwd(); os.chdir(nd)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            df = nisqaModel(args).predict()
+    finally:
+        os.chdir(cwd)
+        for f in names: os.remove(os.path.join(tmp, f))
+        os.rmdir(tmp)
+    return {names[r['deg']]: {'NQ': r['mos_pred'], 'NOI': r['noi_pred'], 'COL': r['col_pred'], 'DIS': r['dis_pred']}
+            for _, r in df.iterrows()}
+
+
 def main():
     arg = sys.argv[1]                         # JSON or @file: {"raw", "pauses": [[a,b],..], "outputs": {name: path}, "dnsmos": model}
     spec = json.load(open(arg[1:], encoding='utf-8-sig')) if arg.startswith('@') else json.loads(arg)
@@ -254,10 +287,19 @@ def main():
     HUM.extend(find_hum(pz))
     print('room tones (Hz): ' + ', '.join(f'{h:g} (+{prominence(pz, h):.0f} dB)' for h in HUM))
     rows = []
+    a, b = spec['pauses'][0][1] + 0.2, spec['pauses'][1][0] - 0.2
+    stretches = {}
     for name, path in spec['outputs'].items():
-        r = analyse(raw, load_any(path), spec['pauses'])
+        out = load_any(path)
+        r = analyse(raw, out, spec['pauses'])
         rows.append((name, r))
-    cols = [('SIG', '{:4.2f}'), ('BAK', '{:4.2f}'), ('OVRL', '{:4.2f}'), ('P808', '{:4.2f}'),
+        stretches[name] = align(raw, out)[0][int(a * SR):int(b * SR)]
+    nd = spec.get('nisqa')
+    if nd:
+        q = nisqa(stretches, nd)
+        for n, r in rows:
+            r.update(q[n])
+    cols = [(c, '{:4.2f}') for c in ('NQ', 'NOI', 'COL', 'DIS') if 'NQ' in rows[0][1]] + [('SIG', '{:4.2f}'), ('BAK', '{:4.2f}'), ('OVRL', '{:4.2f}'), ('P808', '{:4.2f}'),
             ('speech', '{:6.1f}'), ('peak', '{:5.1f}'), ('pause', '{:6.1f}'), ('pjit', '{:4.1f}'), ('hum', '{:5.0f}'), ('humsp', '{:5.0f}'), ('dry', '{:4.1f}'),
             ('warble', '{:6.2f}'), ('color', '{:5.1f}'), ('onset', '{:5.1f}'), ('tilt', '{:>15}')]
     w = max(len(n) for n, _ in rows)

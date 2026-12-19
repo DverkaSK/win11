@@ -1,9 +1,9 @@
 # Equalizer APO chain for the microphone (first-boot\mic-apo.ps1 puts it into config.txt after a Device: line).
 # Picked on a Fifine AM8 at +27.5 dB with tools\mic-lab.ps1 (the same engine offline, DNSMOS and own metrics, also after
-# Opus at 24 kbit/s like a Telegram voice message) and a real voice message: the voice is left as it is (the AM8 alone is
-# close to the average speech spectrum), what is removed is the room. An earlier "warm" EQ (+5 dB at 125 Hz, -3 dB
-# mids, +4 dB highs) made a smile curve that sounded like talking into a bucket, with a metallic edge.
-# Speech about -20 dBFS, peaks -1 dBFS, pauses about -88 dBFS with a faint steady room tone, not dead silence.
+# Opus at 24 kbit/s like a Telegram voice message; NISQA matched the ear best) and a real voice message: the voice is
+# left as it is (the AM8 alone is close to the average speech spectrum), what is removed is the room. An earlier "warm"
+# EQ (+5 dB at 125 Hz, -3 dB mids, +4 dB highs) made a smile curve that sounded like talking into a bucket, metallic.
+# NISQA 4.59 after Opus (old warm RNNoise chain 4.47, raw 4.10); speech about -20 dBFS, peaks -1 dBFS, pauses about -92 dBFS.
 #
 # DeepFilterNet and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
 # such plugins (they silently stay at their defaults), so they get ChunkData: base64 of the plugin's own state.
@@ -14,9 +14,9 @@ Filter: ON HP Fc 80 Hz
 # PC fan tones and hum (tools\dehum, own plugin): learns them in the pauses, follows their drift with fan speed and
 # notches them, also under the voice, which the neural suppressor below does not do
 VSTPlugin: Library "Dehum.dll"
-# noise suppression (DeepFilterNet 3, a neural net): at most 20 dB of attenuation (30+ flickers more), post filter
-# off, channel masks averaged
-VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iMjAuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
+# noise suppression (DeepFilterNet 3, a neural net): at most 45 dB of attenuation (best NISQA score, also with loud
+# fans under the voice), post filter off, channel masks averaged
+VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iNDUuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
 # a touch less boom (more of it the closer the mic) and less 4-5 kHz edge
 Filter: ON LS Fc 200 Hz Gain -2 dB
 Filter: ON PK Fc 4500 Hz Gain -2 dB Q 1.2
