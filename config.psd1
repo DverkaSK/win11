@@ -50,6 +50,10 @@
     RemoveOneDrive   = $true
     NeverSleep       = $true    # power plan: no sleep / hibernate / monitor-off timers
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
+    # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
+    # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
+    StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',
+                         'RadminVPN', 'Ollama.lnk')
     # BatteryHub tray card opens only on click, not on hover (setup.ps1 writes ...\Taskbar\CardOnClick and \CardOpen).
     # Device keys as in ...\Taskbar\Known (vendor:VID:PID); every device already in Known gets it too.
     BatteryHubCardOnClick = @('mchose:3837:1018')   # MCHOSE A7 V3 Ultra+ (2.4 GHz receiver)

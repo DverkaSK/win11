@@ -48,6 +48,9 @@ if ($cfg.NeverSleep) {   # no sleep, hibernate, monitor-off or disk-off timers (
 }
 Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyContinue | ForEach-Object {
     Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Write-Host "Root cert: $($_.BaseName)" }
+if ($cfg.StartupDisabled) {
+    try { & (Join-Path $here 'disable-startup.ps1') } catch { Write-Host "Autostart cleanup FAILED: $_" -ForegroundColor Red }
+}
 if ($cfg.BatteryHubCardOnClick) {
     # Up to 2.x (2.2 here): CardOnClick\<device>=1. Later (2.9): CardOpen\<device>=3 (0 hover card, 1 hover tip, 2 nothing,
     # 3 click); 2.9 migrates CardOnClick=1 itself, so both are written and either version works.
