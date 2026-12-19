@@ -51,6 +51,9 @@ Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyConti
 if ($cfg.NoWindowsHello) {   # the password was just set in OOBE, so it is safe to drop the PIN here
     try { & (Join-Path $here 'remove-hello.ps1') } catch { Write-Host "Windows Hello removal FAILED: $_" -ForegroundColor Red }
 }
+if ($cfg.NoFirewallPrompts) {   # inbound stays blocked as before, only the "allow access?" window is gone
+    Set-NetFirewallProfile -All -NotifyOnListen False
+}
 if ($cfg.StartupDisabled) {
     try { & (Join-Path $here 'disable-startup.ps1') } catch { Write-Host "Autostart cleanup FAILED: $_" -ForegroundColor Red }
 }

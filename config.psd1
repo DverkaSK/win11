@@ -51,6 +51,7 @@
     NeverSleep       = $true    # power plan: no sleep / hibernate / monitor-off timers
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
     NoWindowsHello   = $true    # no PIN / Windows Hello: password sign-in only, Hello policies off (first-boot\remove-hello.ps1)
+    NoFirewallPrompts = $true   # firewall stays on, but never pops "allow this app on public networks?" (NotifyOnListen off)
     # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
     # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
     StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',
