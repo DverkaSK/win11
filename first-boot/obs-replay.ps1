@@ -4,7 +4,8 @@
 # and a logon task that starts OBS in the tray with the buffer already running. Settings: ObsReplay in config.psd1.
 # OBS must be closed (it rewrites its config on exit); rerun after changing the config or the monitors.
 #
-# Audio tracks in the saved file: 1 = everything, 2 = PC sound only, 3 = microphone only.
+# Audio: one track with everything. SeparateTracks = $true adds track 2 = PC sound only and 3 = microphone only, but
+# simple tools then pick one of them: the Windows trim (Photos / Media Player) kept only the mic track.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cfg = Import-PowerShellDataFile (Join-Path $here 'config.psd1')
@@ -105,7 +106,7 @@ RecEncoder=$enc
 RecAudioEncoder=ffmpeg_aac
 AudioEncoder=ffmpeg_aac
 RecUseRescale=false
-RecTracks=7
+RecTracks=$(if ($rp.SeparateTracks) { 7 } else { 1 })
 Track1Bitrate=192
 Track2Bitrate=192
 Track3Bitrate=160
