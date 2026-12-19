@@ -176,6 +176,41 @@ foreach ($dev in @($rp.ExtraSound)) {
     $collection.sources[0].settings.id_counter = $n
     Write-Host "OBS replay: + $dev"
 }
+# SaveSound: an OBS Lua script plays it when the replay is saved (silence after the hotkey = nothing was saved).
+# Plain file name = one from C:\Windows\Media. PlaySound goes to the default output device, so the next replay hears it.
+if ($rp.SaveSound) {
+    $wav = if ([IO.Path]::IsPathRooted($rp.SaveSound)) { $rp.SaveSound } else { Join-Path $env:windir "Media\$($rp.SaveSound)" }
+    if (-not (Test-Path $wav)) { Write-Host "OBS replay: no sound file $wav" -ForegroundColor Yellow }
+    $lua = Join-Path $env:APPDATA 'obs-studio\replay-saved-sound.lua'
+    $luaText = @"
+-- Written by obs-replay.ps1 (win11 repo): plays a sound when the replay buffer has been saved.
+local obs = obslua
+local ffi = require("ffi")
+ffi.cdef[[
+int PlaySoundW(const wchar_t *sound, void *hmod, unsigned int flags);
+int MultiByteToWideChar(unsigned int cp, unsigned long flags, const char *src, int srclen, wchar_t *dst, int dstlen);
+]]
+local winmm = ffi.load("winmm")
+local function wide(s)   -- UTF-8 -> UTF-16 for PlaySoundW (the path may be non-ASCII)
+    local buf = ffi.new("wchar_t[?]", #s + 1)
+    ffi.C.MultiByteToWideChar(65001, 0, s, -1, buf, #s + 1)
+    return buf
+end
+local SOUND = wide([[$wav]])
+
+local function on_event(e)
+    if e == obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED then
+        winmm.PlaySoundW(SOUND, nil, 0x00020003)   -- SND_FILENAME | SND_NODEFAULT | SND_ASYNC
+        obs.script_log(obs.LOG_INFO, "replay saved, sound played")
+    end
+end
+
+function script_description() return "Sound when the replay buffer is saved" end
+function script_load(settings) obs.obs_frontend_add_event_callback(on_event) end
+"@
+    [IO.File]::WriteAllText($lua, ($luaText -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding $false))   # Lua chokes on a BOM
+    $collection.modules = @{ 'scripts-tool' = @(@{ path = ($lua -replace '\\', '/'); settings = @{} }) }
+}
 [IO.File]::WriteAllText((Join-Path $root "scenes\$name.json"), ($collection | ConvertTo-Json -Depth 10), $utf8)
 
 # Logon task: start OBS in the tray on the Replay profile with the buffer running. The .sentinel folder is cleared

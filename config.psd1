@@ -62,8 +62,10 @@
     # OBS replay buffer (first-boot\obs-replay.ps1): OBS starts in the tray at logon and keeps the last Minutes of the
     # primary monitor + PC sound + mic in memory; Hotkey saves them to %USERPROFILE%\<Folder>. Kbps = H.264 NVENC VBR target.
     # ExtraSound = output devices recorded besides the default one (Sonar's default is only its Gaming channel).
+    # SaveSound = played when the replay is saved (a file from C:\Windows\Media or a full path); no sound = not saved.
     ObsReplay        = @{ Minutes = 5; Hotkey = 'Alt+F10'; Folder = 'Videos\Replays'; Fps = 60; Kbps = 20000
-                         ExtraSound = @('SteelSeries Sonar - Chat', 'SteelSeries Sonar - Media', 'SteelSeries Sonar - Aux') }
+                         ExtraSound = @('SteelSeries Sonar - Chat', 'SteelSeries Sonar - Media', 'SteelSeries Sonar - Aux')
+                         SaveSound = 'Windows Notify System Generic.wav' }
     DebloatSwitches  = @('DisableTelemetry', 'DisableSuggestions', 'DisableNotifications', 'DisableLockscreenTips', 'DisableStartAllApps',
                          'DisableStartPhoneLink', 'DisableBing', 'DisableSettings365Ads', 'EnableDarkMode', 'RevertContextMenu',
                          'DisableMouseAcceleration', 'DisableStickyKeys', 'HideSearchTb', 'HideTaskview', 'HideChat', 'DisableFastStartup',
