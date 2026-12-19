@@ -59,6 +59,9 @@
     # BatteryHub tray card opens only on click, not on hover (setup.ps1 writes ...\Taskbar\CardOnClick and \CardOpen).
     # Device keys as in ...\Taskbar\Known (vendor:VID:PID); every device already in Known gets it too.
     BatteryHubCardOnClick = @('mchose:3837:1018')   # MCHOSE A7 V3 Ultra+ (2.4 GHz receiver)
+    # OBS scene collections + profiles saved to first-boot\obs\ by tools\obs-export.ps1 and put back by first-boot\obs-scenes.ps1
+    # (audio devices / monitors by name, secrets in the git-ignored first-boot\obs\secrets.psd1).
+    ObsScenes        = @{ Collections = @('Stream', 'DanceRec'); Profiles = @('Stream', 'DanceRec') }
     # OBS replay buffer (first-boot\obs-replay.ps1): OBS starts in the tray at logon and keeps the last Minutes of the
     # primary monitor + PC sound + mic in memory; Hotkey saves them to %USERPROFILE%\<Folder>. Kbps = H.264 NVENC VBR target.
     # ExtraSound = output devices recorded besides the default one (Sonar's default is only its Gaming channel).

@@ -69,6 +69,9 @@ if ($cfg.BatteryHubCardOnClick) {
     }
     Write-Host "BatteryHub: card on click for $($keys -join ', ')"
 }
+if ($cfg.ObsScenes) {   # before obs-replay.ps1: both write OBS config, neither touches the other's files
+    try { & (Join-Path $here 'obs-scenes.ps1') } catch { Write-Host "OBS scenes FAILED: $_" -ForegroundColor Red }
+}
 if ($cfg.ObsReplay) {
     try { & (Join-Path $here 'obs-replay.ps1') } catch { Write-Host "OBS replay setup FAILED: $_" -ForegroundColor Red }
 }

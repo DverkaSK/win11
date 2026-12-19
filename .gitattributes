@@ -4,3 +4,5 @@
 *.psd1 text eol=crlf
 *.bat  text eol=crlf
 *.cmd  text eol=crlf
+# OBS config exactly as OBS writes it (BOMs, line endings)
+first-boot/obs/** -text

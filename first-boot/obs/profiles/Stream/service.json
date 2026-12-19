@@ -1,0 +1,14 @@
+{
+    "type":  "rtmp_common",
+    "settings":  {
+                     "service":  "Twitch",
+                     "protocol":  "RTMP",
+                     "server":  "auto",
+                     "bwtest":  false,
+                     "key":  "@secret:Stream/stream-key@",
+                     "stream_key_link":  "https://dashboard.twitch.tv/settings/stream",
+                     "multitrack_video_configuration_url":  "https://ingest.twitch.tv/api/v3/GetClientConfiguration",
+                     "multitrack_video_name":  "Enhanced Broadcasting",
+                     "multitrack_video_disclaimer":  "Enhanced Broadcasting автоматически оптимизирует ваши настройки для кодирования и отправки видео разного качества на Twitch. При выборе этого параметра на Twitch будет отправлена информация о настройках вашего компьютера и программного обеспечения. \u003ca href=\u0027https://help.twitch.tv/s/article/multiple-encodes\u0027\u003eПодробнее\u003c/a\u003e"
+                 }
+}

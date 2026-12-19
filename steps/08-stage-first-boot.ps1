@@ -3,7 +3,7 @@
 . "$PSScriptRoot\..\lib\common.ps1"
 $cfg = Get-WinConfig; $mig = "$($cfg.NewProfile)\Desktop\Migration"; $w = $cfg.WorkDir
 New-Item -ItemType Directory -Force $mig | Out-Null
-Copy-Item "$script:RepoRoot\first-boot\*" $mig -Force
+Copy-Item "$script:RepoRoot\first-boot\*" $mig -Recurse -Force   # obs\ too, with its git-ignored secrets.psd1
 Copy-Item "$script:RepoRoot\config.psd1", "$script:RepoRoot\config.local.psd1" $mig -Force
 foreach ($f in 'apps.txt', 'all-programs.txt', 'winget-apps.json', 'startup-old.txt') { if (Test-Path "$w\$f") { Copy-Item "$w\$f" $mig -Force } }
 foreach ($d in 'wifi', 'certs') { if (Test-Path "$w\$d") { New-Item -ItemType Directory -Force "$mig\$d" | Out-Null; Copy-Item "$w\$d\*" "$mig\$d\" -Force } }

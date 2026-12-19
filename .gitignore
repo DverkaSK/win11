@@ -16,3 +16,6 @@ manual-programs.txt
 *windows-key*.txt
 *.db
 *.reg
+
+# OBS stream key and widget tokens (tools\obs-export.ps1)
+first-boot/obs/secrets.psd1
