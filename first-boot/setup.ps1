@@ -48,6 +48,10 @@ if ($cfg.NeverSleep) {   # no sleep, hibernate, monitor-off or disk-off timers (
 }
 Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyContinue | ForEach-Object {
     Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Write-Host "Root cert: $($_.BaseName)" }
+if ($cfg.PasswordSignIn) {   # Settings > Accounts > Sign-in options > "only allow Windows Hello sign-in" -> off
+    Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device' -Name DevicePasswordLessBuildVersion -Value 0 -Type DWord
+    Write-Host 'Sign-in: password allowed. To drop the PIN: Settings > Accounts > Sign-in options > PIN > Remove'
+}
 if ($cfg.StartupDisabled) {
     try { & (Join-Path $here 'disable-startup.ps1') } catch { Write-Host "Autostart cleanup FAILED: $_" -ForegroundColor Red }
 }

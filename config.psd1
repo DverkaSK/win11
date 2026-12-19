@@ -50,6 +50,7 @@
     RemoveOneDrive   = $true
     NeverSleep       = $true    # power plan: no sleep / hibernate / monitor-off timers
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
+    PasswordSignIn   = $true    # show the password option at sign-in (off by default: "only Windows Hello"); PIN removal stays manual
     # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
     # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
     StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',
