@@ -1,0 +1,23 @@
+# Equalizer APO chain for the microphone (first-boot\mic-apo.ps1 puts it into config.txt after a Device: line).
+# Tuned on a Fifine AM8 at +27.5 dB: speech -23..-19 dBFS RMS, shouts limited at -1 dBFS, pauses silent.
+# VSTPlugin values are the plugins' normalized 0..1 parameters; the comments give what they mean.
+# rumble, desk knocks
+Filter: ON HP Fc 70 Hz
+# noise suppression (RNNoise): VAD 0.60, hold 200 ms after speech
+VSTPlugin: Library "rnnoise_mono.dll" "VAD Threshold" 0.595 "VAD Grace Period (10ms per unit)" 0.039 "Mix" 1
+# the plugin is mono (left only): give the right channel the same signal
+Copy: R=L
+# the "Broadcast Low Pitch" curve used in SteelSeries Sonar
+Filter: ON PK Fc 125 Hz Gain 5 dB Q 0.71
+Filter: ON PK Fc 250 Hz Gain 2 dB Q 0.71
+Filter: ON PK Fc 500 Hz Gain -3 dB Q 0.71
+Filter: ON PK Fc 1000 Hz Gain -2 dB Q 0.71
+Filter: ON PK Fc 4000 Hz Gain 3 dB Q 0.71
+Filter: ON PK Fc 8000 Hz Gain 4 dB Q 0.71
+Filter: ON HSC Fc 16000 Hz Gain 4 dB
+# the AM8 is quiet: +10 dB into the compressor
+Preamp: 10 dB
+# compressor: -30 dB, 4:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +1 dB
+VSTPlugin: Library "TDR Kotelnikov.dll" "Threshold" 0.5995 "Ratio" 0.846 "Soft Knee" 0.372 "Attack" 0.3925 "Release Peak" 0.3915 "Release RMS" 0.5205 "Makeup" 0.5265
+# limiter: +2 dB drive, ceiling -1 dBFS
+VSTPlugin: Library "LoudMax64.dll" "Thresh" 0.932 "Output" 0.9655

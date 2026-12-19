@@ -160,8 +160,8 @@ $collection = [ordered]@{
                                       versioned_id = 'wasapi_input_capture'; settings = @{ device_id = 'default' }; mixers = 5 }   # tracks 1+3
     groups = @(); quick_transitions = @(); saved_projectors = @(); modules = @{}
 }
-# ExtraSound: more output devices next to the default one, by name. SteelSeries Sonar splits sound into Gaming / Chat /
-# Media / Aux devices and the default one is only Gaming, so without this Discord and music would be missing.
+# ExtraSound: more output devices next to the default one, by name. For mixers that split sound into several devices
+# (SteelSeries Sonar: Gaming / Chat / Media / Aux, the default one is only Gaming), else Discord and music go missing.
 $render = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'
 $n = 1
 foreach ($dev in @($rp.ExtraSound)) {

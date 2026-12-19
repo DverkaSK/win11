@@ -28,7 +28,10 @@ if ((Get-Process obs64 -ErrorAction SilentlyContinue) -and $current -in $sel.Col
 $names = @{}
 foreach ($kind in 'Render', 'Capture') {
     Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\$kind" | ForEach-Object {
-        $n = (Get-ItemProperty "$($_.PSPath)\Properties").'{a45c254e-df1c-4efd-8020-67d146a850e0},2'
+        # full name as Windows shows it, "Mikrofon (fifine Microphone)": the first part alone is the same for many mics
+        $pr = Get-ItemProperty "$($_.PSPath)\Properties"
+        $n = $pr.'{a45c254e-df1c-4efd-8020-67d146a850e0},2'; $if = $pr.'{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
+        if ($n -and $if) { $n = "$n ($if)" }
         if ($n) { $names[$_.PSChildName.ToLower()] = $n }
     }
 }
