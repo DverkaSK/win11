@@ -5,6 +5,7 @@ All outputs are compared with the raw test signal on the same frames: speech fra
 
 Metrics (per output file):
   SIG/BAK/OVRL  DNSMOS P.835 (Microsoft's DNS Challenge model, 1..5) on the speech stretch: voice, background, overall
+  P808     DNSMOS P.808 overall MOS, a second model as a cross-check (if model_v8.onnx and librosa are there)
   speech   active speech level, dBFS (mean RMS of 50 ms frames the raw signal marks as speech); target about -20
   peak     highest sample, dBFS; above -1 means clipping after a lossy codec
   pause    median level in the pauses, dBFS; -90 and below = digital silence, which sounds like the line drops out
@@ -180,6 +181,7 @@ def analyse(raw, out, pauses):
 # SIG = speech itself (distortion, "metal"), BAK = background, OVRL = overall; 1..5, higher is better.
 # Model: DNSMOS/sig_bak_ovr.onnx from github.com/microsoft/DNS-Challenge, in <lab>\dnsmos (mic-lab.ps1 fetches it).
 _sess = None
+_p808 = None       # model_v8.onnx next to it, if present (needs librosa for its mel input): DNSMOS P.808 overall MOS
 MODEL = None       # path of sig_bak_ovr.onnx, from the spec
 
 
@@ -193,7 +195,11 @@ def _to16k(x):
 def dnsmos(x):
     global _sess
     if _sess is None:
-        import onnxruntime as ort
+        import os, onnxruntime as ort
+        p808 = os.path.join(os.path.dirname(MODEL), 'model_v8.onnx')
+        if os.path.exists(p808):
+            global _p808
+            _p808 = ort.InferenceSession(p808, providers=['CPUExecutionProvider'])
         _sess = ort.InferenceSession(MODEL,
                                      providers=['CPUExecutionProvider'])
     a = _to16k(x)
@@ -201,15 +207,21 @@ def dnsmos(x):
     L = int(9.01 * 16000)
     while len(a) < L:
         a = np.append(a, a)
-    s = []
+    s, p = [], []
     for i in range(int(np.floor(len(a) / 16000) - 9.01) + 1):
         seg = a[i * 16000:i * 16000 + L]
         if len(seg) == L:
             s.append(_sess.run(None, {'input_1': seg.astype('float32')[None, :]})[0][0])
+            if _p808 is not None:
+                import librosa
+                m = librosa.feature.melspectrogram(y=seg[:-160], sr=16000, n_fft=321, hop_length=160, n_mels=120)
+                m = ((librosa.power_to_db(m, ref=np.max) + 40) / 40).T
+                p.append(_p808.run(None, {'input_1': m.astype('float32')[None]})[0][0][0])
     sig, bak, ovr = np.mean(s, axis=0)
     return {'SIG': np.poly1d([-0.08397278, 1.22083953, 0.0052439])(sig),
             'BAK': np.poly1d([-0.13166888, 1.60915514, -0.39604546])(bak),
-            'OVRL': np.poly1d([-0.06766283, 1.11546468, 0.04602535])(ovr)}
+            'OVRL': np.poly1d([-0.06766283, 1.11546468, 0.04602535])(ovr),
+            'P808': float(np.mean(p)) if p else float('nan')}
 
 
 def main():
@@ -225,7 +237,7 @@ def main():
     for name, path in spec['outputs'].items():
         r = analyse(raw, load_any(path), spec['pauses'])
         rows.append((name, r))
-    cols = [('SIG', '{:4.2f}'), ('BAK', '{:4.2f}'), ('OVRL', '{:4.2f}'),
+    cols = [('SIG', '{:4.2f}'), ('BAK', '{:4.2f}'), ('OVRL', '{:4.2f}'), ('P808', '{:4.2f}'),
             ('speech', '{:6.1f}'), ('peak', '{:5.1f}'), ('pause', '{:6.1f}'), ('pjit', '{:4.1f}'), ('hum', '{:5.0f}'),
             ('warble', '{:6.2f}'), ('onset', '{:5.1f}'), ('tilt', '{:>15}')]
     w = max(len(n) for n, _ in rows)

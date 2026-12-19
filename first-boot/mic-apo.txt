@@ -1,6 +1,6 @@
 # Equalizer APO chain for the microphone (first-boot\mic-apo.ps1 puts it into config.txt after a Device: line).
 # Picked on a Fifine AM8 at +27.5 dB with tools\mic-lab.ps1 (the same engine offline, DNSMOS + own metrics, also after
-# Opus like a Telegram voice message): DNSMOS OVRL about 3.45 against 3.14 raw and 3.29 for the old RNNoise chain; speech
+# Opus like a Telegram voice message): DNSMOS OVRL 3.44 / P.808 4.09 against 3.14 / 3.92 raw and 3.29 / 4.04 for the old RNNoise chain; speech
 # about -20 dBFS, peaks at -1 dBFS, pauses about -80 dBFS: a quiet steady room tone, not dead silence.
 #
 # DeepFilterNet and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
@@ -10,8 +10,8 @@
 # rumble, desk knocks
 Filter: ON HP Fc 70 Hz
 # noise suppression (DeepFilterNet 3, a neural net; handles the PC fans, hum and USB whine that drift with load,
-# where RNNoise left a metallic warble): at most 30 dB of attenuation, post filter off, channel masks averaged
-VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iMzAuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
+# where RNNoise left a metallic warble): at most 20 dB of attenuation (30+ flickers more), post filter off, masks averaged
+VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iMjAuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
 # EQ: warm low end, less boxiness, presence and air (by ear, A/B)
 Filter: ON PK Fc 125 Hz Gain 5 dB Q 0.71
 Filter: ON PK Fc 250 Hz Gain 2 dB Q 0.71
@@ -20,9 +20,9 @@ Filter: ON PK Fc 1000 Hz Gain -2 dB Q 0.71
 Filter: ON PK Fc 4000 Hz Gain 3 dB Q 0.71
 Filter: ON PK Fc 8000 Hz Gain 4 dB Q 0.71
 Filter: ON HSC Fc 16000 Hz Gain 4 dB
-# downward expander (ReaGate, no chunk: parameters by name work): below -55 dBFS the residual room tone goes 12 dB
+# downward expander (ReaGate, no chunk: parameters by name work): below -55 dBFS the residual room tone goes 18 dB
 # down, not to zero; attack 2 ms, 5 ms pre-open, hold 150 ms, release 200 ms, key filtered to 150 Hz..6 kHz
-VSTPlugin: Library "ReaGate.dll" "Thresh" 0.001778 "Attack" 0.002 "Release" 0.04 "Pre-open" 0.02 "Hold" 0.15 "Lowpass" 0.3 "Hipass" 0.0075 "Dry" 0.25119 "Wet" 1 "Hystrsis" 0.501 "RMS size" 0.01
+VSTPlugin: Library "ReaGate.dll" "Thresh" 0.001778 "Attack" 0.002 "Release" 0.04 "Pre-open" 0.02 "Hold" 0.15 "Lowpass" 0.3 "Hipass" 0.0075 "Dry" 0.12589 "Wet" 1 "Hystrsis" 0.501 "RMS size" 0.01
 # the AM8 is quiet: +10 dB into the compressor
 Preamp: 10 dB
 # compressor (TDR Kotelnikov): threshold -24 dB, 3:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +4.5 dB

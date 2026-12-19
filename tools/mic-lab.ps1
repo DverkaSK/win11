@@ -59,15 +59,18 @@ $py = (Get-Command python -ErrorAction Stop).Source
 & $py -I -c 'import numpy, onnxruntime' 2>$null
 if ($LASTEXITCODE) { throw 'python needs numpy and onnxruntime: python -m pip install numpy onnxruntime' }
 # DNSMOS model from github.com/microsoft/DNS-Challenge, fetched once
+# (P.835 voice / background / overall, and P.808 as a second opinion; the latter needs librosa, else it is skipped)
 $model = Join-Path $Lab 'dnsmos\sig_bak_ovr.onnx'
-if (-not (Test-Path $model)) {
-    New-Item -ItemType Directory -Force (Split-Path $model) | Out-Null
-    curl.exe -sSLf -o $model 'https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/sig_bak_ovr.onnx'
-    if ($LASTEXITCODE -or (Get-FileHash $model).Hash -ne '269FBEBDB513AA23CDDFBB593542ECC540284A91849AC50516870E1AC78F6EDD') {
-        Remove-Item $model -ErrorAction SilentlyContinue; throw 'DNSMOS model download failed or changed'
+New-Item -ItemType Directory -Force (Split-Path $model) | Out-Null
+foreach ($m in @(@('sig_bak_ovr.onnx', '269FBEBDB513AA23CDDFBB593542ECC540284A91849AC50516870E1AC78F6EDD'),
+                 @('model_v8.onnx', '9246480C58567BC6AFFD4200938E77EEF49468C8BC7ED3776D109C07456F6E91'))) {
+    $file = Join-Path (Split-Path $model) $m[0]
+    if (Test-Path $file) { continue }
+    curl.exe -sSLf -o $file "https://github.com/microsoft/DNS-Challenge/raw/master/DNSMOS/DNSMOS/$($m[0])"
+    if ($LASTEXITCODE -or (Get-FileHash $file).Hash -ne $m[1]) {
+        Remove-Item $file -ErrorAction SilentlyContinue; throw "DNSMOS model $($m[0]): download failed or the file changed"
     }
 }
-
 # test signal: room[0..6 s] + speech + room[6 s..], 48 kHz stereo 16-bit
 $dur = { param($p) [double](& $py -I -c "import wave,sys; w=wave.open(sys.argv[1]); print(w.getnframes()/w.getframerate())" $p) }
 $roomLen = & $dur (Join-Path $Lab 'room.wav'); $speechLen = & $dur (Join-Path $Lab 'speech.wav')
