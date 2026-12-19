@@ -69,6 +69,9 @@ if ($cfg.BatteryHubCardOnClick) {
     }
     Write-Host "BatteryHub: card on click for $($keys -join ', ')"
 }
+if ($cfg.ObsReplay) {
+    try { & (Join-Path $here 'obs-replay.ps1') } catch { Write-Host "OBS replay setup FAILED: $_" -ForegroundColor Red }
+}
 if ($cfg.CleanDesktop) {
     Write-Host '== Desktop: delete all shortcuts ==' -ForegroundColor Cyan
     try { & (Join-Path $here 'clean-desktop.ps1') | Select-Object -Last 1 } catch { Write-Host "Desktop cleanup FAILED: $_" -ForegroundColor Red }
