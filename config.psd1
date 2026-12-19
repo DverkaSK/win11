@@ -16,7 +16,7 @@
     # Roaming: everything except these.
     RoamingExclude   = @('Microsoft', 'NVIDIA')
     # Local: only these (the rest is caches or comes back with installers).
-    LocalInclude     = @('Programs', 'Google', 'Perplexity', 'Yandex', 'CapCut', 'Everything', 'Zed', 'OpenCode',
+    LocalInclude     = @('Programs', 'Google', 'Yandex', 'CapCut', 'Everything', 'Zed', 'OpenCode',
                          'rustdesk', 'TeamSpeak', 'Battlestate Games', 'BatteryHub', 'agy', 'ffcompress')
     LocalLowInclude  = @('CyberneticWalrus', 'Battlestate Games')
     # Bits of Roaming\Microsoft / Local\Microsoft that carry user settings.
@@ -36,7 +36,7 @@
     WingetTimeoutMin = 20                          # per package in first-boot\setup.ps1; a hung download is killed and logged as 'timeout'
     # winget ids installed on the new system in addition to `winget export` of the old one.
     ExtraWingetIds   = @('Google.Chrome', 'Mozilla.Firefox.ru', 'DBeaver.DBeaver.Community', 'qBittorrent.qBittorrent',
-                         'RustDesk.RustDesk', 'TimKosse.FileZilla.Client', 'Postman.Postman', 'MSYS2.MSYS2',
+                         'RustDesk.RustDesk', 'TimKosse.FileZilla.Client', 'MSYS2.MSYS2',
                          'File-New-Project.EarTrumpet', 'mitmproxy.mitmproxy')
 
     # --- Win11Debloat (detected on the old system with tools\w11d-detect.ps1) ----------------
@@ -53,7 +53,7 @@
     # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
     # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
     StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',
-                         'RadminVPN', 'Ollama.lnk')
+                         'RadminVPN')
     # BatteryHub tray card opens only on click, not on hover (setup.ps1 writes ...\Taskbar\CardOnClick and \CardOpen).
     # Device keys as in ...\Taskbar\Known (vendor:VID:PID); every device already in Known gets it too.
     BatteryHubCardOnClick = @('mchose:3837:1018')   # MCHOSE A7 V3 Ultra+ (2.4 GHz receiver)
