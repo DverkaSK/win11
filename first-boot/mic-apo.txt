@@ -1,31 +1,31 @@
 # Equalizer APO chain for the microphone (first-boot\mic-apo.ps1 puts it into config.txt after a Device: line).
-# Tuned on a Fifine AM8 at +27.5 dB by measuring and A/B listening: speech about -20 dBFS, peaks limited at -1 dBFS,
-# pauses keep a quiet room tone (about -62 dBFS) instead of dead silence.
+# Picked on a Fifine AM8 at +27.5 dB with tools\mic-lab.ps1 (the same engine offline, DNSMOS + own metrics, also after
+# Opus like a Telegram voice message): DNSMOS OVRL about 3.45 against 3.14 raw and 3.29 for the old RNNoise chain; speech
+# about -20 dBFS, peaks at -1 dBFS, pauses about -80 dBFS: a quiet steady room tone, not dead silence.
 #
-# RNNoise and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
+# DeepFilterNet and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
 # such plugins (they silently stay at their defaults), so they get ChunkData: base64 of the plugin's own state.
 # The XML inside says what is set; to change it, open the plugin in Editor.exe, or decode, edit and encode again.
 #
-# rumble, desk knocks: 4th-order high-pass at 100 Hz
-Filter: ON HP Fc 100 Hz
-Filter: ON HP Fc 100 Hz
-# tonal hum in this room (PC fans / power) at 129 and 281 Hz: RNNoise turned it into a metallic ringing
-Filter: ON NO Fc 129 Hz Q 8
-Filter: ON NO Fc 281 Hz Q 8
-# noise suppression (RNNoise): VAD threshold 0 = no voice gate, grace 200 ms, mix 0.9 (10% dry hides the artifacts)
-VSTPlugin: Library "rnnoise_mono.dll" ChunkData "VkMyIe4AAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8Uk5Ob2lzZT48UEFSQU0gaWQ9Im1peCIgdmFsdWU9IjAuODk5OTk5OTc2MTU4MTQyMSIvPjxQQVJBTSBpZD0idmFkX2dyYWNlX3BlcmlvZCIgdmFsdWU9IjIwLjAiLz48UEFSQU0gaWQ9InZhZF9yZXRyb2FjdGl2ZV9ncmFjZV9wZXJpb2QiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InZhZF90aHJlc2hvbGQiIHZhbHVlPSIwLjAiLz48L1JOTm9pc2U+AA=="
-# the plugin is mono (left only): give the right channel the same signal
-Copy: R=L
-# EQ: a little warmth, less boxiness, presence; nothing above 16 kHz (USB whine at 20.7 / 23.4 kHz, bad for Opus)
-Filter: ON PK Fc 250 Hz Gain 1.5 dB Q 0.71
+# rumble, desk knocks
+Filter: ON HP Fc 70 Hz
+# noise suppression (DeepFilterNet 3, a neural net; handles the PC fans, hum and USB whine that drift with load,
+# where RNNoise left a metallic warble): at most 30 dB of attenuation, post filter off, channel masks averaged
+VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iMzAuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
+# EQ: warm low end, less boxiness, presence and air (by ear, A/B)
+Filter: ON PK Fc 125 Hz Gain 5 dB Q 0.71
+Filter: ON PK Fc 250 Hz Gain 2 dB Q 0.71
 Filter: ON PK Fc 500 Hz Gain -3 dB Q 0.71
 Filter: ON PK Fc 1000 Hz Gain -2 dB Q 0.71
-Filter: ON PK Fc 3500 Hz Gain 2 dB Q 0.71
-Filter: ON PK Fc 7000 Hz Gain 2 dB Q 0.71
-Filter: ON LP Fc 16000 Hz
+Filter: ON PK Fc 4000 Hz Gain 3 dB Q 0.71
+Filter: ON PK Fc 8000 Hz Gain 4 dB Q 0.71
+Filter: ON HSC Fc 16000 Hz Gain 4 dB
+# downward expander (ReaGate, no chunk: parameters by name work): below -55 dBFS the residual room tone goes 12 dB
+# down, not to zero; attack 2 ms, 5 ms pre-open, hold 150 ms, release 200 ms, key filtered to 150 Hz..6 kHz
+VSTPlugin: Library "ReaGate.dll" "Thresh" 0.001778 "Attack" 0.002 "Release" 0.04 "Pre-open" 0.02 "Hold" 0.15 "Lowpass" 0.3 "Hipass" 0.0075 "Dry" 0.25119 "Wet" 1 "Hystrsis" 0.501 "RMS size" 0.01
 # the AM8 is quiet: +10 dB into the compressor
 Preamp: 10 dB
-# compressor (TDR Kotelnikov): threshold -30 dB, 4:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +8 dB
-VSTPlugin: Library "TDR Kotelnikov.dll" ChunkData "VkMyIcgEAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8VERSS290ZWxuaWtvdiB0aHJlc2hvbGRQYXJhbT0iLTMwLjAiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjYuMCIgcmF0aW9QYXJhbT0iNC4wIiBhdHRhY2tQYXJhbT0iNi4wIiByZWxlYXNlUGVha1BhcmFtPSI4MCIgcmVsZWFzZVJNU1BhcmFtPSIyMjAiIG1ha2VVcFBhcmFtPSI4LjAiIGRyeU1peFBhcmFtPSJvZmYiIGRyeVdldFBhcmFtPSIwLjAiIGRyeU1peE1vZGVQYXJhbT0iRHJ5IE1peCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMCIga2V5SFBTbG9wZVBhcmFtPSIzZEIvb2N0IiBrZXlTdGVyZW9EaWZmUGFyYW09IjgwIiBkZWx0YVBhcmFtPSJPZmYiIGJ5cGFzc1BhcmFtPSJPZmYiIHF1YWxpdHlQYXJhbT0iUHJlY2lzZSIgbW9kZVBhcmFtPSJTdGVyZW8iIGdyRGlzcFNjYWxlUGFyYW09IjAiIGdyRGlzcE1vZGVQYXJhbT0iR2FpbiBSZWR1Y3Rpb24iPjxsb2dpY2FsIHRocmVzaG9sZFBhcmFtPSItMjkuOTc1MDAwMDIzODQxODYiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjUuOTUyMDAwMTQxMTQzNzk5IiByYXRpb1BhcmFtPSI0LjAiIGF0dGFja1BhcmFtPSI1Ljk1Mjg1ODE2NzI5NTA2OCIgcmVsZWFzZVBlYWtQYXJhbT0iNzkuNTg5MDM0MTc4NjkyNTYiIHJlbGVhc2VSTVNQYXJhbT0iMjE5LjgwMTE3MjIzMDQ4ODgiIG1ha2VVcFBhcmFtPSI3Ljk1NjAwMDU2NjQ4MjU0NCIgZHJ5TWl4UGFyYW09Ii02MC4wIiBkcnlXZXRQYXJhbT0iMC4wIiBkcnlNaXhNb2RlUGFyYW09IjAuMCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMC4wIiBrZXlIUFNsb3BlUGFyYW09IjEuMCIga2V5U3RlcmVvRGlmZlBhcmFtPSI4MC4wIiBkZWx0YVBhcmFtPSIwLjAiIGJ5cGFzc1BhcmFtPSIwLjAiIHF1YWxpdHlQYXJhbT0iMS4wIiBtb2RlUGFyYW09IjEuMCIgZ3JEaXNwU2NhbGVQYXJhbT0iMC4wIiBnckRpc3BNb2RlUGFyYW09IjAuMCIvPjxwcmVzZXRzIGFjdGl2ZT0iMSI+PHByZXNldCBfTm9fPSIxIiBfTmFtZV89IkRlZmF1bHQiLz48L3ByZXNldHM+PEEgX0FjdGl2ZV89IjEiLz48QiBfQWN0aXZlXz0iMCIgX0xpbmtlZF89IjEiLz48dW5kby8+PGluZm8gdmVyc2lvbj0iMS42LjciLz48cGFyYW0gaW5zdGFuY2U9IlREUiBLb3RlbG5pa292ICgyKSIvPjwvVERSS290ZWxuaWtvdj4A"
-# limiter (LoudMax, no chunk: parameters by name work): +2 dB drive, ceiling -1 dBFS
-VSTPlugin: Library "LoudMax64.dll" "Thresh" 0.932 "Output" 0.9655
+# compressor (TDR Kotelnikov): threshold -24 dB, 3:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +4.5 dB
+VSTPlugin: Library "TDR Kotelnikov.dll" ChunkData "VkMyIboEAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8VERSS290ZWxuaWtvdiB0aHJlc2hvbGRQYXJhbT0iLTI0LjAiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjYuMCIgcmF0aW9QYXJhbT0iMy4wIiBhdHRhY2tQYXJhbT0iNi4wIiByZWxlYXNlUGVha1BhcmFtPSI4MCIgcmVsZWFzZVJNU1BhcmFtPSIyMjAiIG1ha2VVcFBhcmFtPSI0LjUiIGRyeU1peFBhcmFtPSJvZmYiIGRyeVdldFBhcmFtPSIwLjAiIGRyeU1peE1vZGVQYXJhbT0iRHJ5IE1peCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMCIga2V5SFBTbG9wZVBhcmFtPSIzZEIvb2N0IiBrZXlTdGVyZW9EaWZmUGFyYW09IjgwIiBkZWx0YVBhcmFtPSJPZmYiIGJ5cGFzc1BhcmFtPSJPZmYiIHF1YWxpdHlQYXJhbT0iUHJlY2lzZSIgbW9kZVBhcmFtPSJTdGVyZW8iIGdyRGlzcFNjYWxlUGFyYW09IjAiIGdyRGlzcE1vZGVQYXJhbT0iR2FpbiBSZWR1Y3Rpb24iPjxsb2dpY2FsIHRocmVzaG9sZFBhcmFtPSItMjMuOTUwMDAwMTA3Mjg4MzYiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjUuOTUyMDAwMTQxMTQzNzk5IiByYXRpb1BhcmFtPSIzLjAiIGF0dGFja1BhcmFtPSI1Ljk1Mjg1ODE2NzI5NTA2OCIgcmVsZWFzZVBlYWtQYXJhbT0iNzkuNTg5MDM0MTc4NjkyNTYiIHJlbGVhc2VSTVNQYXJhbT0iMjE5LjgwMTE3MjIzMDQ4ODgiIG1ha2VVcFBhcmFtPSI0LjUiIGRyeU1peFBhcmFtPSItNjAuMCIgZHJ5V2V0UGFyYW09IjAuMCIgZHJ5TWl4TW9kZVBhcmFtPSIwLjAiIG91dEdhaW5QYXJhbT0iMC4wIiBrZXlIUEZyZXF1ZW5jeVBhcmFtPSIxMDAuMCIga2V5SFBTbG9wZVBhcmFtPSIxLjAiIGtleVN0ZXJlb0RpZmZQYXJhbT0iODAuMCIgZGVsdGFQYXJhbT0iMC4wIiBieXBhc3NQYXJhbT0iMC4wIiBxdWFsaXR5UGFyYW09IjEuMCIgbW9kZVBhcmFtPSIxLjAiIGdyRGlzcFNjYWxlUGFyYW09IjAuMCIgZ3JEaXNwTW9kZVBhcmFtPSIwLjAiLz48cHJlc2V0cyBhY3RpdmU9IjEiPjxwcmVzZXQgX05vXz0iMSIgX05hbWVfPSJEZWZhdWx0Ii8+PC9wcmVzZXRzPjxBIF9BY3RpdmVfPSIxIi8+PEIgX0FjdGl2ZV89IjAiIF9MaW5rZWRfPSIxIi8+PHVuZG8vPjxpbmZvIHZlcnNpb249IjEuNi43Ii8+PHBhcmFtIGluc3RhbmNlPSJURFIgS290ZWxuaWtvdiAoMSkiLz48L1REUktvdGVsbmlrb3Y+AA=="
+# limiter (LoudMax, no chunk): threshold -3 dB, ceiling -1 dBFS
+VSTPlugin: Library "LoudMax64.dll" "Thresh" 0.8985 "Output" 0.9655

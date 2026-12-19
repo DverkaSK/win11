@@ -60,7 +60,7 @@
     # Device keys as in ...\Taskbar\Known (vendor:VID:PID); every device already in Known gets it too.
     BatteryHubCardOnClick = @('mchose:3837:1018')   # MCHOSE A7 V3 Ultra+ (2.4 GHz receiver)
     # Microphone processing with Equalizer APO instead of SteelSeries GG / Sonar (first-boot\mic-apo.ps1): the chain in
-    # first-boot\mic-apo.txt (high-pass, RNNoise, EQ, compressor, limiter) on the mic whose name contains Device.
+    # first-boot\mic-apo.txt (high-pass, DeepFilterNet, EQ, expander, compressor, limiter) on the mic whose name contains Device.
     # LevelDb = the mic's own level in Windows (AM8: 0..31 dB); DefaultMic / DefaultPlayback = make them the defaults.
     # DisableMics = mics turned off (by name), here the webcam's: Windows made it the default when it was plugged in.
     MicApo           = @{ Device = 'fifine Microphone'; Chain = 'mic-apo.txt'; LevelDb = 27.5; ApoVersion = '1.4.2'

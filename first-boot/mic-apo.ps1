@@ -1,5 +1,6 @@
 ﻿# Microphone processing without SteelSeries GG / Sonar: Equalizer APO (GPLv2) on the mic endpoint with a VST chain
-# high-pass -> RNNoise noise suppression -> EQ -> TDR Kotelnikov compressor -> LoudMax limiter (mic-apo.txt).
+# high-pass -> DeepFilterNet noise suppression -> EQ -> ReaGate expander -> TDR Kotelnikov compressor -> LoudMax
+# limiter (mic-apo.txt, picked with tools\mic-lab.ps1).
 # Does what Equalizer APO's Device Selector does when the device is ticked, without its window, then sets the mic's
 # own level and the default devices. Settings: MicApo in config.psd1. Rerun after replacing the mic.
 #
@@ -9,8 +10,9 @@
 # Kernel-PnP/Configuration) it runs with -Guard, which turns off the DisableMics mics, gives a new AM8 endpoint the
 # effect and the level, and makes the AM8 the default mic again. Nothing is downloaded in that mode.
 #
-# Plugins: werman/noise-suppression-for-voice (GPL-3), TDR Kotelnikov and LoudMax (freeware, closed source); downloaded
-# from their authors' sites, not kept in the repo.
+# Plugins: DeepFilterNet VST (Rygtx/DeepFilterNet-VST, AGPL-3; the zip is checked against its SHA-256), ReaGate from
+# Cockos' ReaPlugs (freeware; the installer has no silent mode, so 7-Zip unpacks it after its signature is checked),
+# TDR Kotelnikov and LoudMax (freeware, closed source). All downloaded from their authors' sites, not kept in the repo.
 param([switch]$Guard)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -45,8 +47,11 @@ if (-not $Guard) {
     $vst = Join-Path $apo 'VSTPlugins'
     New-Item -ItemType Directory -Force $vst | Out-Null
     $plugins = @(
-        @{ Dll = 'rnnoise_mono.dll';   Zip = 'rnnoise.zip';    Inner = 'win-rnnoise\vst\rnnoise_mono.dll'
-           Url = 'https://github.com/werman/noise-suppression-for-voice/releases/download/v1.22/win-rnnoise.zip' }
+        @{ Dll = 'DeepFilterNet.dll';  Zip = 'dfn.zip';        Inner = 'DeepFilterNet-v2026.7.16.5-windows\VST\DeepFilterNet.dll'
+           Url = 'https://github.com/Rygtx/DeepFilterNet-VST/releases/download/2026.7.16.5/DeepFilterNet-v2026.7.16.5-windows.zip'
+           Sha256 = '90099458f699c1f020f29f5da291dd0e92dfc01ee060d83372654baf7ac1b84f' }
+        @{ Dll = 'ReaGate.dll';        Zip = 'reaplugs.exe';   Inner = 'reagate-standalone.dll'; Signer = 'Cockos Incorporated'
+           Url = 'https://www.reaper.fm/reaplugs/reaplugs236_x64-install.exe' }
         @{ Dll = 'TDR Kotelnikov.dll'; Zip = 'kotelnikov.zip'; Inner = 'TDR Kotelnikov (no installer)\VST2\x64\TDR Kotelnikov.dll'
            Url = 'https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov%20(no%20installer).zip' }
         @{ Dll = 'LoudMax64.dll';      Zip = 'loudmax.zip';    Inner = 'LoudMax64.dll'   # Dropbox needs its rlkey
@@ -55,8 +60,18 @@ if (-not $Guard) {
     foreach ($p in $plugins) {
         if (Test-Path (Join-Path $vst $p.Dll)) { continue }
         $zip = Get-File $p.Url $p.Zip
+        if ($p.Sha256 -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $p.Sha256) { Remove-Item $zip; throw "checksum mismatch: $($p.Url)" }
         $x = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($p.Zip))
-        Expand-Archive $zip $x -Force
+        if ($p.Signer) {   # an NSIS installer: check who signed it, then unpack it instead of running it
+            $sig = Get-AuthenticodeSignature $zip
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike "CN=$($p.Signer),*") { throw "bad signature: $($p.Url)" }
+            $7z = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+            if (-not (Test-Path $7z)) {
+                winget install --id 7zip.7zip -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
+            }
+            if (-not (Test-Path $7z)) { throw "7-Zip is needed to unpack $($p.Url)" }
+            & $7z x -y "-o$x" $zip | Out-Null
+        } else { Expand-Archive $zip $x -Force }
         $src = Join-Path $x $p.Inner
         if (-not (Test-Path $src)) { $src = Get-ChildItem $x -Recurse -Filter $p.Dll | Select-Object -First 1 -ExpandProperty FullName }
         if (-not $src) { throw "no $($p.Dll) in $($p.Url)" }
