@@ -50,8 +50,14 @@
     RemoveOneDrive   = $true
     NeverSleep       = $true    # power plan: no sleep / hibernate / monitor-off timers
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
+    # BatteryHub tray card opens only on click, not on hover (setup.ps1 writes ...\Taskbar\CardOnClick and \CardOpen).
+    # Device keys as in ...\Taskbar\Known (vendor:VID:PID); every device already in Known gets it too.
+    BatteryHubCardOnClick = @('mchose:3837:1018')   # MCHOSE A7 V3 Ultra+ (2.4 GHz receiver)
     DebloatSwitches  = @('DisableTelemetry', 'DisableSuggestions', 'DisableNotifications', 'DisableLockscreenTips', 'DisableStartAllApps',
                          'DisableStartPhoneLink', 'DisableBing', 'DisableSettings365Ads', 'EnableDarkMode', 'RevertContextMenu',
                          'DisableMouseAcceleration', 'DisableStickyKeys', 'HideSearchTb', 'HideTaskview', 'HideChat', 'DisableFastStartup',
-                         'ExplorerToThisPC', 'ShowKnownFileExt', 'ShowHiddenFolders', 'DisableWidgets', 'DisableCopilot', 'DisableRecall')
+                         'ExplorerToThisPC', 'ShowKnownFileExt', 'ShowHiddenFolders', 'DisableWidgets', 'DisableCopilot', 'DisableRecall',
+                         # The old system hid "Recently added" via the HideRecentlyAddedApps policy (06 copies it), but the
+                         # 26H2 Start menu ignores it and shows a "Recent" block; HideRecommendedSection hides it (2026-12-19).
+                         'DisableStartRecommended')
 }

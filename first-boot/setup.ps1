@@ -48,6 +48,18 @@ if ($cfg.NeverSleep) {   # no sleep, hibernate, monitor-off or disk-off timers (
 }
 Get-ChildItem (Join-Path $here 'certs') -Filter *.cer -ErrorAction SilentlyContinue | ForEach-Object {
     Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\LocalMachine\Root | Out-Null; Write-Host "Root cert: $($_.BaseName)" }
+if ($cfg.BatteryHubCardOnClick) {
+    # Up to 2.x (2.2 here): CardOnClick\<device>=1. Later (2.9): CardOpen\<device>=3 (0 hover card, 1 hover tip, 2 nothing,
+    # 3 click); 2.9 migrates CardOnClick=1 itself, so both are written and either version works.
+    $bh = 'HKCU:\Software\BatteryHub\Taskbar'
+    $keys = @($cfg.BatteryHubCardOnClick) + @(if (Test-Path "$bh\Known") { (Get-Item "$bh\Known").GetValueNames() }) | Select-Object -Unique
+    foreach ($pair in @(@('CardOnClick', 1), @('CardOpen', 3))) {
+        $sk = "$bh\$($pair[0])"
+        if (-not (Test-Path $sk)) { New-Item $sk -Force | Out-Null }   # -Force on an existing key would empty it
+        foreach ($k in $keys) { New-ItemProperty $sk -Name $k -PropertyType DWord -Value $pair[1] -Force | Out-Null }
+    }
+    Write-Host "BatteryHub: card on click for $($keys -join ', ')"
+}
 if ($cfg.CleanDesktop) {
     Write-Host '== Desktop: delete all shortcuts ==' -ForegroundColor Cyan
     try { & (Join-Path $here 'clean-desktop.ps1') | Select-Object -Last 1 } catch { Write-Host "Desktop cleanup FAILED: $_" -ForegroundColor Red }
