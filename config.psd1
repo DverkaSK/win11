@@ -16,7 +16,7 @@
     # Roaming: everything except these.
     RoamingExclude   = @('Microsoft', 'NVIDIA')
     # Local: only these (the rest is caches or comes back with installers).
-    LocalInclude     = @('Programs', 'Google', 'Yandex', 'CapCut', 'Everything', 'Zed', 'OpenCode',
+    LocalInclude     = @('Programs', 'Yandex', 'CapCut', 'Everything', 'Zed', 'OpenCode',
                          'rustdesk', 'TeamSpeak', 'Battlestate Games', 'BatteryHub', 'agy', 'ffcompress')
     LocalLowInclude  = @('CyberneticWalrus', 'Battlestate Games')
     # Bits of Roaming\Microsoft / Local\Microsoft that carry user settings.
@@ -25,7 +25,7 @@
                          'Roaming\Microsoft\Windows\PowerShell', 'Roaming\Microsoft\Windows\Recent\AutomaticDestinations',
                          'Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState')
     # Folders in C:\ root to copy as-is.
-    RootDirs         = @('adb', 'demo', 'fake-libreoffice', 'ghidra', 'home', 'mingw64', 'msys64', 'opt', 'SCANNER', 'tmp', 'wt')
+    RootDirs         = @('adb', 'demo', 'fake-libreoffice', 'ghidra', 'home', 'opt', 'SCANNER', 'tmp', 'wt')
     # Extra C:\Windows content (custom cursor scheme etc.).
     WindowsDirs      = @('Cursors\W11 Cursor Dark Free')
     # Parked on ParkDir instead of the new system disk (paths relative to the profile).
@@ -35,8 +35,8 @@
     # --- Apps ----------------------------------------------------------------------------
     WingetTimeoutMin = 20                          # per package in first-boot\setup.ps1; a hung download is killed and logged as 'timeout'
     # winget ids installed on the new system in addition to `winget export` of the old one.
-    ExtraWingetIds   = @('Google.Chrome', 'Mozilla.Firefox.ru', 'DBeaver.DBeaver.Community', 'qBittorrent.qBittorrent',
-                         'RustDesk.RustDesk', 'TimKosse.FileZilla.Client', 'MSYS2.MSYS2',
+    ExtraWingetIds   = @('Mozilla.Firefox.ru', 'DBeaver.DBeaver.Community', 'qBittorrent.qBittorrent',
+                         'RustDesk.RustDesk', 'TimKosse.FileZilla.Client',
                          'File-New-Project.EarTrumpet', 'mitmproxy.mitmproxy')
 
     # --- Win11Debloat (detected on the old system with tools\w11d-detect.ps1) ----------------
