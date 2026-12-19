@@ -62,8 +62,10 @@
     # Microphone processing with Equalizer APO instead of SteelSeries GG / Sonar (first-boot\mic-apo.ps1): the chain in
     # first-boot\mic-apo.txt (high-pass, RNNoise, EQ, compressor, limiter) on the mic whose name contains Device.
     # LevelDb = the mic's own level in Windows (AM8: 0..31 dB); DefaultMic / DefaultPlayback = make them the defaults.
+    # DisableMics = mics turned off (by name), here the webcam's: Windows made it the default when it was plugged in.
     MicApo           = @{ Device = 'fifine Microphone'; Chain = 'mic-apo.txt'; LevelDb = 27.5; ApoVersion = '1.4.2'
-                          DefaultMic = $true; DefaultPlayback = 'Realtek HD Audio 2nd output' }
+                          DefaultMic = $true; DefaultPlayback = 'Realtek HD Audio 2nd output'
+                          DisableMics = @('HD Pro Webcam C920') }
     # OBS scene collections + profiles saved to first-boot\obs\ by tools\obs-export.ps1 and put back by first-boot\obs-scenes.ps1
     # (audio devices / monitors by name, secrets in the git-ignored first-boot\obs\secrets.psd1).
     ObsScenes        = @{ Collections = @('Stream', 'DanceRec'); Profiles = @('Stream', 'DanceRec') }
