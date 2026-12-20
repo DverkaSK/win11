@@ -3,7 +3,8 @@
 # Opus at 24 kbit/s like a Telegram voice message; NISQA matched the ear best) and a real voice message: the voice is
 # left as it is (the AM8 alone is close to the average speech spectrum), what is removed is the room. An earlier "warm"
 # EQ (+5 dB at 125 Hz, -3 dB mids, +4 dB highs) made a smile curve that sounded like talking into a bucket, metallic.
-# NISQA 4.59 after Opus (old warm RNNoise chain 4.47, raw 4.10); speech about -20 dBFS, peaks -1 dBFS, pauses about -92 dBFS.
+# NISQA 4.54 after Opus, the same with speech 6 dB louder (old warm RNNoise chain 4.47, raw 4.10), live 4.6-5.0 talking into
+# the mic; speech about -23 dBFS (louder talk -19), peaks -1 dBFS, pauses about -95 dBFS.
 #
 # DeepFilterNet and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
 # such plugins (they silently stay at their defaults), so they get ChunkData: base64 of the plugin's own state.
@@ -24,7 +25,7 @@ Filter: ON PK Fc 4500 Hz Gain -2 dB Q 1.2
 # down, not to zero; attack 2 ms, 5 ms pre-open, hold 150 ms, release 200 ms, key filtered to 150 Hz..6 kHz
 VSTPlugin: Library "ReaGate.dll" "Thresh" 0.001778 "Attack" 0.002 "Release" 0.04 "Pre-open" 0.02 "Hold" 0.15 "Lowpass" 0.3 "Hipass" 0.0075 "Dry" 0.12589 "Wet" 1 "Hystrsis" 0.501 "RMS size" 0.01
 # the AM8 is quiet: +14 dB into a gentle compressor
-Preamp: 14 dB
+Preamp: 11 dB
 # compressor (TDR Kotelnikov): threshold -20 dB, 2:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +2 dB;
 # heavier compression pulled the room's reverb tail up between words
 VSTPlugin: Library "TDR Kotelnikov.dll" ChunkData "VkMyIcgEAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8VERSS290ZWxuaWtvdiB0aHJlc2hvbGRQYXJhbT0iLTIwLjAiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjYuMCIgcmF0aW9QYXJhbT0iMi4wIiBhdHRhY2tQYXJhbT0iNi4wIiByZWxlYXNlUGVha1BhcmFtPSI4MCIgcmVsZWFzZVJNU1BhcmFtPSIyMjAiIG1ha2VVcFBhcmFtPSIyLjAiIGRyeU1peFBhcmFtPSJvZmYiIGRyeVdldFBhcmFtPSIwLjAiIGRyeU1peE1vZGVQYXJhbT0iRHJ5IE1peCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMCIga2V5SFBTbG9wZVBhcmFtPSIzZEIvb2N0IiBrZXlTdGVyZW9EaWZmUGFyYW09IjgwIiBkZWx0YVBhcmFtPSJPZmYiIGJ5cGFzc1BhcmFtPSJPZmYiIHF1YWxpdHlQYXJhbT0iUHJlY2lzZSIgbW9kZVBhcmFtPSJTdGVyZW8iIGdyRGlzcFNjYWxlUGFyYW09IjAiIGdyRGlzcE1vZGVQYXJhbT0iR2FpbiBSZWR1Y3Rpb24iPjxsb2dpY2FsIHRocmVzaG9sZFBhcmFtPSItMTkuOTc1MDAwNjE5ODg4MzEiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjUuOTUyMDAwMTQxMTQzNzk5IiByYXRpb1BhcmFtPSIyLjAiIGF0dGFja1BhcmFtPSI1Ljk1Mjg1ODE2NzI5NTA2OCIgcmVsZWFzZVBlYWtQYXJhbT0iNzkuNTg5MDM0MTc4NjkyNTYiIHJlbGVhc2VSTVNQYXJhbT0iMjE5LjgwMTE3MjIzMDQ4ODgiIG1ha2VVcFBhcmFtPSIxLjk2MTk5OTQxNjM1MTMxOCIgZHJ5TWl4UGFyYW09Ii02MC4wIiBkcnlXZXRQYXJhbT0iMC4wIiBkcnlNaXhNb2RlUGFyYW09IjAuMCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMC4wIiBrZXlIUFNsb3BlUGFyYW09IjEuMCIga2V5U3RlcmVvRGlmZlBhcmFtPSI4MC4wIiBkZWx0YVBhcmFtPSIwLjAiIGJ5cGFzc1BhcmFtPSIwLjAiIHF1YWxpdHlQYXJhbT0iMS4wIiBtb2RlUGFyYW09IjEuMCIgZ3JEaXNwU2NhbGVQYXJhbT0iMC4wIiBnckRpc3BNb2RlUGFyYW09IjAuMCIvPjxwcmVzZXRzIGFjdGl2ZT0iMSI+PHByZXNldCBfTm9fPSIxIiBfTmFtZV89IkRlZmF1bHQiLz48L3ByZXNldHM+PEEgX0FjdGl2ZV89IjEiLz48QiBfQWN0aXZlXz0iMCIgX0xpbmtlZF89IjEiLz48dW5kby8+PGluZm8gdmVyc2lvbj0iMS42LjciLz48cGFyYW0gaW5zdGFuY2U9IlREUiBLb3RlbG5pa292ICgxKSIvPjwvVERSS290ZWxuaWtvdj4A"
