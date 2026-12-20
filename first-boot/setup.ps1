@@ -72,6 +72,9 @@ if ($cfg.BatteryHubCardOnClick) {
 if ($cfg.MicApo) {   # before OBS: its scenes look the mic up by name
     try { & (Join-Path $here 'mic-apo.ps1') } catch { Write-Host "Mic setup FAILED: $_" -ForegroundColor Red }
 }
+if ($cfg.Webcam) {
+    try { & (Join-Path $here 'webcam.ps1') } catch { Write-Host "Webcam setup FAILED: $_" -ForegroundColor Red }
+}
 if ($cfg.ObsScenes) {   # before obs-replay.ps1: both write OBS config, neither touches the other's files
     try { & (Join-Path $here 'obs-scenes.ps1') } catch { Write-Host "OBS scenes FAILED: $_" -ForegroundColor Red }
 }

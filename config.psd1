@@ -66,6 +66,11 @@
     MicApo           = @{ Device = 'fifine Microphone'; Chain = 'mic-apo.txt'; LevelDb = 27.5; ApoVersion = '1.4.2'
                           DefaultMic = $true; DefaultPlayback = 'Realtek HD Audio 2nd output'
                           DisableMics = @('HD Pro Webcam C920') }
+    # Webcam image settings (first-boot\webcam.ps1), set in the camera for every app and put back by the task
+    # "Webcam settings" at logon / when plugged in. Names: Brightness Contrast Saturation Sharpness Gain WhiteBalance
+    # BacklightComp PowerlineFreq (picture) and Exposure Focus Zoom Pan Tilt (camera); a number or 'auto'.
+    # C920 in a room lit from above and from behind: brighter and backlight compensation, the face was too dark.
+    Webcam           = @{ Device = 'HD Pro Webcam C920'; Settings = @{ BacklightComp = 1; Brightness = 150; Contrast = 110 } }
     # OBS scene collections + profiles saved to first-boot\obs\ by tools\obs-export.ps1 and put back by first-boot\obs-scenes.ps1
     # (audio devices / monitors by name, secrets in the git-ignored first-boot\obs\secrets.psd1).
     ObsScenes        = @{ Collections = @('Stream', 'DanceRec'); Profiles = @('Stream', 'DanceRec') }
