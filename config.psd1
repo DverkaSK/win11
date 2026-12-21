@@ -1,4 +1,4 @@
-# Shared settings. Machine-specific values (users, target disk, ISO, certs) live in config.local.psd1
+﻿# Shared settings. Machine-specific values (users, target disk, ISO, certs) live in config.local.psd1
 # (git-ignored; template: config.local.example.psd1), which overrides any key here.
 @{
     # --- Where -------------------------------------------------------------------------
@@ -73,7 +73,7 @@
     Webcam           = @{ Device = 'HD Pro Webcam C920'; Settings = @{ BacklightComp = 1; Brightness = 150; Contrast = 110 } }
     # OBS scene collections + profiles saved to first-boot\obs\ by tools\obs-export.ps1 and put back by first-boot\obs-scenes.ps1
     # (audio devices / monitors by name, secrets in the git-ignored first-boot\obs\secrets.psd1).
-    ObsScenes        = @{ Collections = @('Stream', 'DanceRec'); Profiles = @('Stream', 'DanceRec') }
+    ObsScenes        = @{ Collections = @('Stream', 'Запись'); Profiles = @('Stream', 'Запись') }
     # OBS replay buffer (first-boot\obs-replay.ps1): OBS starts in the tray at logon and keeps the last Minutes of the
     # primary monitor + PC sound + mic in memory; Hotkey saves them to %USERPROFILE%\<Folder>. Kbps = H.264 NVENC VBR target.
     # ExtraSound = output devices recorded besides the default one (by name; for setups that split sound into several).
