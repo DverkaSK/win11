@@ -69,9 +69,10 @@
     # Webcam image settings (first-boot\webcam.ps1), set in the camera for every app and put back by the task
     # "Webcam settings" at logon / when plugged in. Names: Brightness Contrast Saturation Sharpness Gain WhiteBalance
     # BacklightComp PowerlineFreq (picture) and Exposure Focus Zoom Pan Tilt (camera); a number or 'auto'.
-    # C920 in a room lit from above and from behind: brighter and backlight compensation, the face was too dark.
+    # C920: brightness a bit under the default. Auto exposure meters the whole frame (dark wood around), so with a white
+    # page on the monitor the face got over 190 of 255 and the window clipped at the default and above; at 110 nothing clips.
     # Share = several apps at once (OBS and a call): Windows camera policy AutoShare, otherwise the first app locks it.
-    Webcam           = @{ Device = 'HD Pro Webcam C920'; Settings = @{ BacklightComp = 1; Brightness = 150; Contrast = 110 }
+    Webcam           = @{ Device = 'HD Pro Webcam C920'; Settings = @{ BacklightComp = 0; Brightness = 110; Contrast = 128 }
                           Share = $true }
     # OBS scene collections + profiles saved to first-boot\obs\ by tools\obs-export.ps1 and put back by first-boot\obs-scenes.ps1
     # (audio devices / monitors by name, secrets in the git-ignored first-boot\obs\secrets.psd1).
