@@ -116,11 +116,14 @@ if ((Test-Path "$src\browser-docks.json") -and (Test-Path $ini)) {
 $obsDir = Join-Path $env:ProgramFiles 'obs-studio\bin\64bit'
 $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'OBS'
 $sh = New-Object -ComObject WScript.Shell
-Get-ChildItem "$src\scenes" -Filter *.json -ErrorAction SilentlyContinue | Where-Object { Test-Path "$src\profiles\$($_.BaseName)" } | ForEach-Object {
+# OBS finds --profile / --collection by their names inside (the Stream files are named "Стрим"), not by file name.
+Get-ChildItem "$src\scenes" -Filter *.json -ErrorAction SilentlyContinue | Where-Object { Test-Path "$src\profiles\$($_.BaseName)\basic.ini" } | ForEach-Object {
+    $coll = ([IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json).name
+    $prof = (Get-Content "$src\profiles\$($_.BaseName)\basic.ini" -Encoding UTF8 | Where-Object { $_ -like 'Name=*' } | Select-Object -First 1) -replace '^Name='
     New-Item -ItemType Directory -Force $menu | Out-Null
     $l = $sh.CreateShortcut((Join-Path $menu "OBS - $($_.BaseName).lnk"))
     $l.TargetPath = Join-Path $env:windir 'System32\conhost.exe'
-    $l.Arguments = "--headless runas.exe /trustlevel:0x20000 `"\`"$obsDir\obs64.exe\`" --multi --profile $($_.BaseName) --collection $($_.BaseName) --disable-updater`""
+    $l.Arguments = "--headless runas.exe /trustlevel:0x20000 `"\`"$obsDir\obs64.exe\`" --multi --profile \`"$prof\`" --collection \`"$coll\`" --disable-updater`""
     $l.WorkingDirectory = $obsDir; $l.IconLocation = "$obsDir\obs64.exe,0"
     $l.Description = "OBS with the $($_.BaseName) profile and scenes, next to the replay buffer"
     $l.Save()
