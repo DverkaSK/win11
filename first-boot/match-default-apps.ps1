@@ -4,7 +4,8 @@
 # driver blocks direct writes for http/https/.pdf, so copied or hand-written values are reset by Windows. The supported way is
 # the "default associations configuration" policy: an XML that Windows applies itself at sign-in, writing valid hashes.
 # The policy re-applies at every sign-in, so -Apply also registers a one-shot task that removes it 3 minutes after the next
-# sign-in: the choices stay, and later changes in Settings are not reverted.
+# sign-in: the choices stay, and later changes in Settings are not reverted (if default-browser.ps1 ran, the policy goes
+# back to its browser XML instead).
 # ProgIds missing here: when the old user had defined them itself (Applications\<exe>, *_auto_file) and the program exists at the
 # same path, they are recreated in HKLM\SOFTWARE\Classes; otherwise the app is not installed and the type is reported as skipped.
 param([Parameter(Mandatory)][string]$OldRoot, [string]$OldUser, [switch]$Apply,
@@ -73,6 +74,14 @@ foreach ($r in $todo) {
     $e.SetAttribute('ApplicationName', ($r.Old -replace '^Applications\\', '' -replace '[-.].*$', ''))
     [void]$root.AppendChild($e)
 }
+# default-browser.ps1 keeps its own policy XML: its entries win here too, and the cleanup below puts it back.
+$browserXml = "$env:ProgramData\win-migration\default-browser.xml"
+if (Test-Path $browserXml) {
+    foreach ($b in ([xml](Get-Content $browserXml -Raw)).DefaultAssociations.Association) {
+        foreach ($e in @($root.ChildNodes | Where-Object { $_.Identifier -eq $b.Identifier })) { [void]$root.RemoveChild($e) }
+        [void]$root.AppendChild($x.ImportNode($b, $true))
+    }
+}
 New-Item -ItemType Directory -Force (Split-Path $XmlPath) | Out-Null
 $x.Save($XmlPath)
 $pol = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'
@@ -82,7 +91,7 @@ Set-ItemProperty $pol -Name DefaultAssociationsConfiguration -Value $XmlPath -Ty
 
 # One-shot cleanup after the next sign-in, so the policy does not keep forcing these choices.
 $name = 'win-migration-default-apps-cleanup'
-$cmd = "Remove-ItemProperty '$pol' -Name DefaultAssociationsConfiguration -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName '$name' -Confirm:`$false"
+$cmd = "if (Test-Path '$browserXml') { Set-ItemProperty '$pol' -Name DefaultAssociationsConfiguration -Value '$browserXml' } else { Remove-ItemProperty '$pol' -Name DefaultAssociationsConfiguration -ErrorAction SilentlyContinue }; Unregister-ScheduledTask -TaskName '$name' -Confirm:`$false"
 $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -Command `"$cmd`""
 $trg = New-ScheduledTaskTrigger -AtLogOn; $trg.Delay = 'PT3M'
 Register-ScheduledTask -TaskName $name -Action $act -Trigger $trg -User 'SYSTEM' -RunLevel Highest -Force | Out-Null

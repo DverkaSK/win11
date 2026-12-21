@@ -57,6 +57,11 @@
     NoAutoDnd        = $true
     # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
     # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
+    # Default browser for web links and web files (first-boot\default-browser.ps1): a policy Windows applies at every
+    # sign-in, so it stays even if Edge or an update resets the choice. Types = what the browser takes over (as Windows
+    # names them; the browser must register each). ftp is left out (Firefox has no FTP), images and .mht stay as they are.
+    DefaultBrowser   = @{ Name = 'Firefox'
+                          Types = @('http', 'https', 'mailto', '.htm', '.html', '.shtml', '.xht', '.xhtml', '.svg', '.pdf') }
     StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',
                          'RadminVPN')
     # BatteryHub tray card opens only on click, not on hover (setup.ps1 writes ...\Taskbar\CardOnClick and \CardOpen).
