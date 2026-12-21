@@ -52,6 +52,9 @@
     CleanDesktop     = $true    # after installs: delete every .lnk/.url from the desktops (folders stay)
     NoWindowsHello   = $true    # no PIN / Windows Hello: password sign-in only, Hello policies off (first-boot\remove-hello.ps1)
     NoFirewallPrompts = $true   # firewall stays on, but never pops "allow this app on public networks?" (NotifyOnListen off)
+    # Do-not-disturb does not switch itself on for full-screen apps and games (first-boot\no-auto-dnd.ps1): its bell
+    # shifted the tray and the BatteryHub mouse battery 28 px each time the Telegram photo/video viewer opened.
+    NoAutoDnd        = $true
     # Autostart entries turned off like Task Manager does (first-boot\disable-startup.ps1). Value names of the Run keys
     # or file names in the Startup folders, wildcards allowed; `disable-startup.ps1 -List` shows what there is.
     StartupDisabled  = @('Discord', 'Docker Desktop', 'EADM', 'LGHUB', 'MicrosoftEdgeAutoLaunch_*', 'Steam', 'WingetUI',

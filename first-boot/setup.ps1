@@ -54,6 +54,9 @@ if ($cfg.NoWindowsHello) {   # the password was just set in OOBE, so it is safe 
 if ($cfg.NoFirewallPrompts) {   # inbound stays blocked as before, only the "allow access?" window is gone
     Set-NetFirewallProfile -All -NotifyOnListen False
 }
+if ($cfg.NoAutoDnd) {   # clicks through Settings: the rules are not applied from the registry
+    try { & (Join-Path $here 'no-auto-dnd.ps1') } catch { Write-Host "Do-not-disturb rules FAILED: $_" -ForegroundColor Red }
+}
 if ($cfg.StartupDisabled) {
     try { & (Join-Path $here 'disable-startup.ps1') } catch { Write-Host "Autostart cleanup FAILED: $_" -ForegroundColor Red }
 }
