@@ -110,4 +110,20 @@ if ((Test-Path "$src\browser-docks.json") -and (Test-Path $ini)) {
     [IO.File]::WriteAllLines($ini, $lines, (New-Object System.Text.UTF8Encoding $true))
     Write-Host 'OBS scenes: browser docks'
 }
+# Start menu shortcuts "OBS - <name>" for every collection with a profile of the same name: a second OBS window
+# (--multi) next to the replay one in the tray, so streaming or recording there never stops the replay buffer.
+# Started with a plain-user token like the replay task (as admin NVENC breaks on 26H2, see obs-replay.ps1).
+$obsDir = Join-Path $env:ProgramFiles 'obs-studio\bin\64bit'
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'OBS'
+$sh = New-Object -ComObject WScript.Shell
+Get-ChildItem "$src\scenes" -Filter *.json -ErrorAction SilentlyContinue | Where-Object { Test-Path "$src\profiles\$($_.BaseName)" } | ForEach-Object {
+    New-Item -ItemType Directory -Force $menu | Out-Null
+    $l = $sh.CreateShortcut((Join-Path $menu "OBS - $($_.BaseName).lnk"))
+    $l.TargetPath = Join-Path $env:windir 'System32\conhost.exe'
+    $l.Arguments = "--headless runas.exe /trustlevel:0x20000 `"\`"$obsDir\obs64.exe\`" --multi --profile $($_.BaseName) --collection $($_.BaseName) --disable-updater`""
+    $l.WorkingDirectory = $obsDir; $l.IconLocation = "$obsDir\obs64.exe,0"
+    $l.Description = "OBS with the $($_.BaseName) profile and scenes, next to the replay buffer"
+    $l.Save()
+    Write-Host "OBS scenes: shortcut OBS - $($_.BaseName) in the Start menu"
+}
 $warn | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
