@@ -2,6 +2,8 @@
 # camera itself through DirectShow, so every app gets them (Telegram, Discord, OBS, the browser).
 # A UVC camera forgets them when it is unplugged or the PC restarts, so the task "Webcam settings" puts them back at
 # logon and whenever a device is plugged in (a copy of this script and its config live in %ProgramData%\win11\webcam).
+# Share = $true turns on the Windows camera policy "AutoShare" (Windows 11 24H2+): every camera can be used by several
+# apps at once (OBS and a call, Telegram and the browser) instead of the first one locking it.
 #   -Guard  = run from that task: only apply, quietly, if the camera is there.
 param([switch]$Guard)
 $ErrorActionPreference = 'Stop'
@@ -85,6 +87,11 @@ public static class Win11Webcam {
 $keys = [string[]]@($wc.Settings.Keys); $vals = [string[]]@($wc.Settings.Keys | ForEach-Object { [string]$wc.Settings[$_] })
 $res = [Win11Webcam]::Apply($wc.Device, $keys, $vals)
 if ($Guard) { return }
+if ($wc.Share) {   # apps that already hold the camera get it shared only after they open it again
+    New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Camera' -Force | Out-Null
+    Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Camera' ConfigureCameraOptions 1 -Type DWord   # 1 AutoShare, 2 SafeMode
+    Write-Host 'Webcam: shared between apps (policy ConfigureCameraOptions = AutoShare)'
+}
 if ($null -eq $res) { Write-Host "Webcam: '$($wc.Device)' not found, settings will be applied when it is plugged in" }
 else { Write-Host "Webcam: $res" }
 
