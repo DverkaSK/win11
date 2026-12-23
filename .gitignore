@@ -19,3 +19,4 @@ manual-programs.txt
 
 # OBS stream key and widget tokens (tools\obs-export.ps1)
 first-boot/obs/secrets.psd1
+__pycache__/
