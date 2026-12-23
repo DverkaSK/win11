@@ -9,6 +9,8 @@
 # the live mic section is not touched), then through Opus like a Telegram voice message (24 kbit/s; -OpusKbps 0 = skip),
 # and tools\mic-lab.py scores it with DNSMOS (Microsoft's P.835 model: voice / background / overall, 1..5) and measures
 # level, peaks, the pauses, room tones, musical noise ("metal"), cut word starts, spectrum.
+# --batchsize 480 = the 10 ms blocks of the live audio engine: with Benchmark's default (65536) DeepFilterNet lost its place
+# at every block border and all scores were of broken sound.
 # A variant may start with "# lab-pre: script.py args": test.wav goes through that Python script first (prototypes).
 # Lab folder: %LOCALAPPDATA%\mic-lab (outputs are kept there to listen to). Needs Python with numpy and onnxruntime;
 # NISQA, the score that matched the ear best, also needs torch, pandas and librosa.
@@ -106,7 +108,7 @@ try {
             & $py -I $pre.Matches[0].Groups[1].Value $test $in @(-split $pre.Matches[0].Groups[2].Value)
             if ($LASTEXITCODE) { throw "lab-pre failed for $n" }
         }
-        & (Join-Path $apo 'Benchmark.exe') -i $in -o $o --devicename MicLab --nopause | Out-Null
+        & (Join-Path $apo 'Benchmark.exe') -i $in -o $o --devicename MicLab --nopause --batchsize 480 | Out-Null
         if (-not (Test-Path $o)) { throw "Benchmark.exe made no output for $n" }
         $outputs[$n] = $o
         if ($OpusKbps) {   # what a Telegram voice message does to it

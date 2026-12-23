@@ -1,6 +1,5 @@
-﻿# Microphone processing without SteelSeries GG / Sonar: Equalizer APO (GPLv2) on the mic endpoint with a VST chain
-# high-pass -> Dehum (fan tones) -> DeepFilterNet noise suppression -> light EQ -> ReaGate expander -> TDR Kotelnikov
-# compressor -> LoudMax limiter (mic-apo.txt, picked with tools\mic-lab.ps1).
+﻿# Microphone processing without SteelSeries GG / Sonar: Equalizer APO (GPLv2) on the mic endpoint with one own plugin,
+# Voice (tools\voice): neural noise suppression, tone, auto level, compressor, limiter. Settings: mic-apo.txt.
 # Does what Equalizer APO's Device Selector does when the device is ticked, without its window, then sets the mic's
 # own level and the default devices. Settings: MicApo in config.psd1. Rerun after replacing the mic.
 #
@@ -10,10 +9,8 @@
 # Kernel-PnP/Configuration) it runs with -Guard, which turns off the DisableMics mics, gives a new AM8 endpoint the
 # effect and the level, and makes the AM8 the default mic again. Nothing is downloaded in that mode.
 #
-# Plugins: Dehum (own, tools\dehum: notches the PC fan tones and follows their drift; the built DLL is in
-# first-boot\vst), DeepFilterNet VST (Rygtx/DeepFilterNet-VST, AGPL-3; the zip is checked against its SHA-256), ReaGate from
-# Cockos' ReaPlugs (freeware; the installer has no silent mode, so 7-Zip unpacks it after its signature is checked),
-# TDR Kotelnikov and LoudMax (freeware, closed source). All downloaded from their authors' sites, not kept in the repo.
+# The plugin's built copy is in first-boot\vst. What it needs is downloaded and checked against SHA-256: ONNX Runtime
+# (Microsoft, MIT) and the models DPDFNet2 48 kHz (Ceva, Apache-2.0) and OpenNC v1 (Apache-2.0).
 param([switch]$Guard)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -44,49 +41,41 @@ if (-not $Guard) {
         Get-Process DeviceSelector -ErrorAction SilentlyContinue | Stop-Process -Force   # the installer opens it; done below
     }
 
-    # 2. VST plugins into EqualizerAPO\VSTPlugins (VSTPlugin: Library paths are relative to it).
+    # 2. The Voice plugin into EqualizerAPO\VSTPlugins, its runtime and models into VSTPlugins\voice.
     $vst = Join-Path $apo 'VSTPlugins'
-    New-Item -ItemType Directory -Force $vst | Out-Null
-    $plugins = @(
-        @{ Dll = 'DeepFilterNet.dll';  Zip = 'dfn.zip';        Inner = 'DeepFilterNet-v2026.7.16.5-windows\VST\DeepFilterNet.dll'
-           Url = 'https://github.com/Rygtx/DeepFilterNet-VST/releases/download/2026.7.16.5/DeepFilterNet-v2026.7.16.5-windows.zip'
-           Sha256 = '90099458f699c1f020f29f5da291dd0e92dfc01ee060d83372654baf7ac1b84f' }
-        @{ Dll = 'ReaGate.dll';        Zip = 'reaplugs.exe';   Inner = 'reagate-standalone.dll'; Signer = 'Cockos Incorporated'
-           Url = 'https://www.reaper.fm/reaplugs/reaplugs236_x64-install.exe' }
-        @{ Dll = 'TDR Kotelnikov.dll'; Zip = 'kotelnikov.zip'; Inner = 'TDR Kotelnikov (no installer)\VST2\x64\TDR Kotelnikov.dll'
-           Url = 'https://www.tokyodawn.net/labs/Kotelnikov/1.6.7/TDR%20Kotelnikov%20(no%20installer).zip' }
-        @{ Dll = 'LoudMax64.dll';      Zip = 'loudmax.zip';    Inner = 'LoudMax64.dll'   # Dropbox needs its rlkey
-           Url = 'https://www.dropbox.com/scl/fi/32w2qx7qtr8d14bzzrnwr/LoudMax_v1_47_WIN_VST2.zip?rlkey=8nnbs9speatvm40fy9iax69kb&dl=1' }
+    $vdir = Join-Path $vst 'voice'
+    New-Item -ItemType Directory -Force $vdir | Out-Null
+    $parts = @(
+        @{ File = 'onnxruntime.dll'; Inner = 'onnxruntime-win-x64-1.32.0\lib\onnxruntime.dll'
+           Url = 'https://github.com/microsoft/onnxruntime/releases/download/v1.32.0/onnxruntime-win-x64-1.32.0.zip'
+           Sha256 = '348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042' }
+        @{ File = 'dpdfnet2.onnx'
+           Url = 'https://huggingface.co/Ceva-IP/DPDFNet/resolve/main/onnx/dpdfnet2_48khz_hr.onnx'
+           Sha256 = '7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b' }
+        @{ File = 'opennc.onnx'; Inner = 'dfn_stream.onnx'
+           Url = 'https://github.com/MAkcanca/OpenNC/releases/download/v1/opennc-v1-stream.zip'
+           Sha256 = '14590e7ebc1da72d38646b0796853667ae3e31228b3a2278736b5ed30884ee05' }
     )
-    foreach ($p in $plugins) {
-        if (Test-Path (Join-Path $vst $p.Dll)) { continue }
-        $zip = Get-File $p.Url $p.Zip
-        if ($p.Sha256 -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $p.Sha256) { Remove-Item $zip; throw "checksum mismatch: $($p.Url)" }
-        $x = Join-Path $tmp ([IO.Path]::GetFileNameWithoutExtension($p.Zip))
-        if ($p.Signer) {   # an NSIS installer: check who signed it, then unpack it instead of running it
-            $sig = Get-AuthenticodeSignature $zip
-            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike "CN=$($p.Signer),*") { throw "bad signature: $($p.Url)" }
-            $7z = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
-            if (-not (Test-Path $7z)) {
-                winget install --id 7zip.7zip -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
-            }
-            if (-not (Test-Path $7z)) { throw "7-Zip is needed to unpack $($p.Url)" }
-            & $7z x -y "-o$x" $zip | Out-Null
-        } else { Expand-Archive $zip $x -Force }
-        $src = Join-Path $x $p.Inner
-        if (-not (Test-Path $src)) { $src = Get-ChildItem $x -Recurse -Filter $p.Dll | Select-Object -First 1 -ExpandProperty FullName }
-        if (-not $src) { throw "no $($p.Dll) in $($p.Url)" }
-        Copy-Item $src (Join-Path $vst $p.Dll) -Force
-        Write-Host "Mic: + $($p.Dll)"
+    foreach ($p in $parts) {   # Sha256 is that of the file itself, also when it comes in a zip
+        $dst = Join-Path $vdir $p.File
+        if ((Test-Path $dst) -and (Get-FileHash $dst).Hash -eq $p.Sha256) { continue }
+        $src = Get-File $p.Url "voice-$($p.File)$(if ($p.Inner) { '.zip' })"
+        if ($p.Inner) {
+            $x = Join-Path $tmp "voice-$($p.File)-x"
+            Expand-Archive $src $x -Force
+            $src = Join-Path $x $p.Inner
+        }
+        if ((Get-FileHash $src).Hash -ne $p.Sha256) { throw "checksum mismatch: $($p.Url)" }
+        Copy-Item $src $dst -Force
+        Write-Host "Mic: + voice\$($p.File)"
     }
-    # Dehum: own plugin (tools\dehum), built copy in first-boot\vst; updated when it changes. A loaded DLL cannot be
-    # overwritten but can be renamed, and the audio engine picks the new one up when config.txt is rewritten below.
-    $own = Join-Path $here 'vst\Dehum.dll'; $dst = Join-Path $vst 'Dehum.dll'
-    if ((Test-Path $own) -and (-not (Test-Path $dst) -or (Get-FileHash $own).Hash -ne (Get-FileHash $dst).Hash)) {
-        Get-ChildItem $vst -Filter 'Dehum.dll.old*' | Remove-Item -ErrorAction SilentlyContinue
+    # A loaded DLL cannot be overwritten but can be renamed; the audio service restarted below picks up the new one.
+    $own = Join-Path $here 'vst\Voice.dll'; $dst = Join-Path $vst 'Voice.dll'
+    Get-ChildItem $vst -Filter 'Voice.dll.old*' | Remove-Item -ErrorAction SilentlyContinue
+    if (-not (Test-Path $dst) -or (Get-FileHash $own).Hash -ne (Get-FileHash $dst).Hash) {
         try { Copy-Item $own $dst -Force -ErrorAction Stop }
-        catch { Rename-Item $dst "Dehum.dll.old$(Get-Date -Format yyyyMMddHHmmss)"; Copy-Item $own $dst }
-        Write-Host 'Mic: + Dehum.dll'
+        catch { Rename-Item $dst "Voice.dll.old$(Get-Date -Format yyyyMMddHHmmss)"; Copy-Item $own $dst }
+        Write-Host 'Mic: + Voice.dll'
     }
 }
 

@@ -1,0 +1,18 @@
+[package]
+name = "voice"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "VST2 effect for a microphone: two neural denoisers blended, tone, auto level, compressor, limiter"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "ndarray"] }
+rustfft = "6"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

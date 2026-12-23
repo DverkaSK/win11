@@ -1,33 +1,11 @@
 # Equalizer APO chain for the microphone (first-boot\mic-apo.ps1 puts it into config.txt after a Device: line).
-# Picked on a Fifine AM8 at +27.5 dB with tools\mic-lab.ps1 (the same engine offline, DNSMOS and own metrics, also after
-# Opus at 24 kbit/s like a Telegram voice message; NISQA matched the ear best) and a real voice message: the voice is
-# left as it is (the AM8 alone is close to the average speech spectrum), what is removed is the room. An earlier "warm"
-# EQ (+5 dB at 125 Hz, -3 dB mids, +4 dB highs) made a smile curve that sounded like talking into a bucket, metallic.
-# NISQA 4.54 after Opus, the same with speech 6 dB louder (old warm RNNoise chain 4.47, raw 4.10), live 4.6-5.0 talking into
-# the mic; speech about -23 dBFS (louder talk -19), peaks -1 dBFS, pauses about -95 dBFS.
+# One own plugin does everything (tools\voice): two neural denoisers blended (DPDFNet2 and OpenNC), tone, auto level,
+# compressor, limiter. It took the place of Dehum + DeepFilterNet + ReaGate + Kotelnikov + LoudMax, which scored lower
+# everywhere, on the user's own voice and on studio speech put into this room's noise: the notches ate the voice's low
+# notes, the gate ate word ends. Numbers and how they were measured: README, tools\voice.
 #
-# DeepFilterNet and TDR Kotelnikov keep their state as a chunk, and Equalizer APO ignores parameters given by name for
-# such plugins (they silently stay at their defaults), so they get ChunkData: base64 of the plugin's own state.
-# The XML inside says what is set; to change it, decode, edit and encode again (or open the plugin in Editor.exe).
-#
-# rumble, desk knocks
-Filter: ON HP Fc 80 Hz
-# PC fan tones and hum (tools\dehum, own plugin): learns them in the pauses, follows their drift with fan speed and
-# notches them, also under the voice, which the neural suppressor below does not do
-VSTPlugin: Library "Dehum.dll"
-# noise suppression (DeepFilterNet 3, a neural net): at most 45 dB of attenuation (best NISQA score, also with loud
-# fans under the voice), post filter off, channel masks averaged
-VSTPlugin: Library "DeepFilterNet.dll" ChunkData "VkMyIcEAAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8UEFSQU1FVEVSUyB1aUxhbmd1YWdlPSJlbiI+PFBBUkFNIGlkPSJhdHRlbkxpbURiIiB2YWx1ZT0iNDUuMCIvPjxQQVJBTSBpZD0icG9zdEZpbHRlckJldGEiIHZhbHVlPSIwLjAiLz48UEFSQU0gaWQ9InJlZHVjZU1hc2siIHZhbHVlPSIyLjAiLz48L1BBUkFNRVRFUlM+AA=="
-# a touch less boom (more of it the closer the mic) and less 4-5 kHz edge
-Filter: ON LS Fc 200 Hz Gain -2 dB
-Filter: ON PK Fc 4500 Hz Gain -2 dB Q 1.2
-# downward expander (ReaGate, no chunk: parameters by name work): below -55 dBFS the residual room tone goes 18 dB
-# down, not to zero; attack 2 ms, 5 ms pre-open, hold 150 ms, release 200 ms, key filtered to 150 Hz..6 kHz
-VSTPlugin: Library "ReaGate.dll" "Thresh" 0.001778 "Attack" 0.002 "Release" 0.04 "Pre-open" 0.02 "Hold" 0.15 "Lowpass" 0.3 "Hipass" 0.0075 "Dry" 0.12589 "Wet" 1 "Hystrsis" 0.501 "RMS size" 0.01
-# the AM8 is quiet: +14 dB into a gentle compressor
-Preamp: 11 dB
-# compressor (TDR Kotelnikov): threshold -20 dB, 2:1, knee 6 dB, attack 6 ms, release 80/220 ms, makeup +2 dB;
-# heavier compression pulled the room's reverb tail up between words
-VSTPlugin: Library "TDR Kotelnikov.dll" ChunkData "VkMyIcgEAAA8P3htbCB2ZXJzaW9uPSIxLjAiIGVuY29kaW5nPSJVVEYtOCI/PiA8VERSS290ZWxuaWtvdiB0aHJlc2hvbGRQYXJhbT0iLTIwLjAiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjYuMCIgcmF0aW9QYXJhbT0iMi4wIiBhdHRhY2tQYXJhbT0iNi4wIiByZWxlYXNlUGVha1BhcmFtPSI4MCIgcmVsZWFzZVJNU1BhcmFtPSIyMjAiIG1ha2VVcFBhcmFtPSIyLjAiIGRyeU1peFBhcmFtPSJvZmYiIGRyeVdldFBhcmFtPSIwLjAiIGRyeU1peE1vZGVQYXJhbT0iRHJ5IE1peCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMCIga2V5SFBTbG9wZVBhcmFtPSIzZEIvb2N0IiBrZXlTdGVyZW9EaWZmUGFyYW09IjgwIiBkZWx0YVBhcmFtPSJPZmYiIGJ5cGFzc1BhcmFtPSJPZmYiIHF1YWxpdHlQYXJhbT0iUHJlY2lzZSIgbW9kZVBhcmFtPSJTdGVyZW8iIGdyRGlzcFNjYWxlUGFyYW09IjAiIGdyRGlzcE1vZGVQYXJhbT0iR2FpbiBSZWR1Y3Rpb24iPjxsb2dpY2FsIHRocmVzaG9sZFBhcmFtPSItMTkuOTc1MDAwNjE5ODg4MzEiIHBlYWtDcmVzdFBhcmFtPSIzLjAiIHNvZnRLbmVlUGFyYW09IjUuOTUyMDAwMTQxMTQzNzk5IiByYXRpb1BhcmFtPSIyLjAiIGF0dGFja1BhcmFtPSI1Ljk1Mjg1ODE2NzI5NTA2OCIgcmVsZWFzZVBlYWtQYXJhbT0iNzkuNTg5MDM0MTc4NjkyNTYiIHJlbGVhc2VSTVNQYXJhbT0iMjE5LjgwMTE3MjIzMDQ4ODgiIG1ha2VVcFBhcmFtPSIxLjk2MTk5OTQxNjM1MTMxOCIgZHJ5TWl4UGFyYW09Ii02MC4wIiBkcnlXZXRQYXJhbT0iMC4wIiBkcnlNaXhNb2RlUGFyYW09IjAuMCIgb3V0R2FpblBhcmFtPSIwLjAiIGtleUhQRnJlcXVlbmN5UGFyYW09IjEwMC4wIiBrZXlIUFNsb3BlUGFyYW09IjEuMCIga2V5U3RlcmVvRGlmZlBhcmFtPSI4MC4wIiBkZWx0YVBhcmFtPSIwLjAiIGJ5cGFzc1BhcmFtPSIwLjAiIHF1YWxpdHlQYXJhbT0iMS4wIiBtb2RlUGFyYW09IjEuMCIgZ3JEaXNwU2NhbGVQYXJhbT0iMC4wIiBnckRpc3BNb2RlUGFyYW09IjAuMCIvPjxwcmVzZXRzIGFjdGl2ZT0iMSI+PHByZXNldCBfTm9fPSIxIiBfTmFtZV89IkRlZmF1bHQiLz48L3ByZXNldHM+PEEgX0FjdGl2ZV89IjEiLz48QiBfQWN0aXZlXz0iMCIgX0xpbmtlZF89IjEiLz48dW5kby8+PGluZm8gdmVyc2lvbj0iMS42LjciLz48cGFyYW0gaW5zdGFuY2U9IlREUiBLb3RlbG5pa292ICgxKSIvPjwvVERSS290ZWxuaWtvdj4A"
-# limiter (LoudMax, no chunk): threshold -3 dB, ceiling -1 dBFS
-VSTPlugin: Library "LoudMax64.dll" "Thresh" 0.8985 "Output" 0.9655
+# Parameters are plain values. Blend = share of DPDFNet2 in the mix; LowCut Hz; Mud = dB at 350 Hz (this voice on the
+# AM8 has 3 dB more there than studio speech); Air = dB above 9 kHz (where the AM8 rolls off); Target = dBFS the auto level
+# brings speech to, by at most MaxGain dB (it moves on speech only, so the room does not swell up in pauses);
+# Threshold / Ratio = compressor, dBFS; Ceiling = limiter, dBFS (Opus adds up to 0.5 dB on top).
+VSTPlugin: Library "Voice.dll" "Blend" 0.65 "LowCut" 65 "Mud" -2 "Air" 3 "Target" -16 "MaxGain" 32 "Threshold" -14 "Ratio" 2 "Ceiling" -1.5
