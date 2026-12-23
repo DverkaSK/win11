@@ -6,11 +6,9 @@ use crate::nets::{BINS, DELAY, N};
 use crate::HOP;
 use rustfft::num_complex::Complex32 as C;
 
-const PITCH: f32 = 0.75; // autocorrelation peak of a voiced sound
-const CUT: f32 = 5.0; // dB taken by the networks
+const PITCH: f32 = 0.7; // autocorrelation peak of a voiced sound
+const CUT: f32 = 21.0; // dB taken by the networks: a lost laugh loses 20..80, breathy speech and laughs they handle well 8..15
 const NEAR: f32 = 12.0; // dB below the talker's level still counts as the talker
-const GONE: f32 = 8.0; // dB below the talker's level: the voice is all but lost. Without this, breath on the capsule (which the
-                        // networks are right to take away) brought the dry sound back into plain speech
 const HOLD: u32 = 25; // frames: the breaths between "ha" and "ha"
 const DEC: usize = 8;
 const WIN: usize = 240; // 40 ms at 6 kHz
@@ -96,8 +94,7 @@ impl Rescue {
             self.mix = 0.0;
             return;
         }
-        let ly = power(&y[4..=100]);
-        let cut = lx - ly;
+        let cut = lx - power(&y[4..=100]);
         if self.seen < 20 {
             self.seen += 1; // the first frames are taken for the room, unless they are louder than any room
             let k = if lx < -45.0 { 1.0 / self.seen as f32 } else { 0.0 };
@@ -114,10 +111,11 @@ impl Rescue {
         if lx > self.floor + 15.0 && cut < 3.0 {
             self.talker = (self.talker + 0.02 * (lx - self.talker)).clamp(-60.0, -6.0);
         }
-        let thump = power(&x[1..=3]) > lx + 10.0; // a knock on the desk is nearly all below 150 Hz
+        let low = power(&x[1..=3]);
+        let thump = low > lx + 10.0; // a knock on the desk is nearly all below 150 Hz
         if thump {
             self.hold = 0;
-        } else if cut > CUT && ly < self.talker - GONE && lx > (self.floor + 20.0).max(self.talker - NEAR) && power(&x[9..=100]) > lx - 7.0 && self.pitch() > PITCH {
+        } else if cut > CUT && lx > (self.floor + 20.0).max(self.talker - NEAR) && low < lx + 3.0 && power(&x[9..=100]) > lx - 20.0 && self.pitch() > PITCH {
             self.run += 1; // breath looks voiced for a frame or two, a laugh for longer
             if self.run >= 2 || self.hold > 0 {
                 self.hold = HOLD;
@@ -126,7 +124,7 @@ impl Rescue {
             self.run = 0;
             self.hold = self.hold.saturating_sub(1);
         }
-        let on = self.hold > 0 && cut > 3.0 && lx > (self.floor + 14.0).max(self.talker - NEAR - 8.0);
+        let on = self.hold > 0 && cut > 12.0 && lx > (self.floor + 14.0).max(self.talker - NEAR - 8.0);
         self.mix += if on { (1.0 - self.mix) / 2.0 } else { -self.mix / 8.0 };
         if self.mix < 0.01 {
             return;
