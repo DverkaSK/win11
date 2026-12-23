@@ -8,8 +8,9 @@ use rustfft::num_complex::Complex32 as C;
 
 const PITCH: f32 = 0.7; // autocorrelation peak of a voiced sound
 const CUT: f32 = 21.0; // dB taken by the networks: a lost laugh loses 20..80, breathy speech and laughs they handle well 8..15
-const NEAR: f32 = 12.0; // dB below the talker's level still counts as the talker
+const NEAR: f32 = 16.0; // dB below the talker's level still counts as the talker
 const HOLD: u32 = 25; // frames: the breaths between "ha" and "ha"
+const LAUGHING: u32 = 250; // frames after a sure laugh in which a short breathy "ha" is enough
 const DEC: usize = 8;
 const WIN: usize = 240; // 40 ms at 6 kHz
 const LAGS: std::ops::Range<usize> = 7..76; // 860..79 Hz
@@ -27,6 +28,7 @@ pub struct Rescue {
     talker: f32, // dB, speech
     hold: u32,
     run: u32,
+    laughing: u32,
     mix: f32,
 }
 
@@ -47,6 +49,7 @@ impl Rescue {
             talker: -33.0,
             hold: 0,
             run: 0,
+            laughing: 0,
             mix: 0.0,
         }
     }
@@ -59,6 +62,7 @@ impl Rescue {
         self.pos = 0;
         self.hold = 0;
         self.run = 0;
+        self.laughing = 0;
         self.mix = 0.0;
     }
 
@@ -113,19 +117,30 @@ impl Rescue {
         }
         let low = power(&x[1..=3]);
         let thump = low > lx + 10.0; // a knock on the desk is nearly all below 150 Hz
+        // A sure laugh opens the way for the next ones: in a fit of laughter most "ha" are 50 ms of breath with little pitch.
+        let sure = self.laughing == 0;
+        let (cut_min, pitch_min, near, above, frames) = if sure { (CUT, PITCH, NEAR, 20.0, 2) } else { (15.0, 0.35, NEAR, 14.0, 1) };
+        self.laughing = self.laughing.saturating_sub(1);
+        let loud = cut > cut_min && lx > (self.floor + above).max(self.talker - near) && low < lx + 3.0 && power(&x[9..=100]) > lx - 20.0;
+        let pitch = if loud && !thump { self.pitch() } else { 0.0 };
         if thump {
             self.hold = 0;
-        } else if cut > CUT && lx > (self.floor + 20.0).max(self.talker - NEAR) && low < lx + 3.0 && power(&x[9..=100]) > lx - 20.0 && self.pitch() > PITCH {
-            self.run += 1; // breath looks voiced for a frame or two, a laugh for longer
-            if self.run >= 2 || self.hold > 0 {
+            self.run = 0;
+        } else if pitch > pitch_min {
+            self.run += 1; // breath looks voiced for a frame, a laugh for longer
+            if self.run >= frames || self.hold > 0 {
                 self.hold = HOLD;
+                if pitch > PITCH || (self.run >= 2 && pitch > 0.55) {
+                    self.laughing = LAUGHING;
+                }
             }
         } else {
             self.run = 0;
             self.hold = self.hold.saturating_sub(1);
         }
-        let on = self.hold > 0 && cut > 12.0 && lx > (self.floor + 14.0).max(self.talker - NEAR - 8.0);
-        self.mix += if on { (1.0 - self.mix) / 2.0 } else { -self.mix / 8.0 };
+        let on = self.hold > 0 && cut > 12.0 && lx > (self.floor + above - 5.0).max(self.talker - near - 8.0);
+        let full = if pitch > 0.45 { 1.0 } else { 0.4 }; // the breaths between stay, but quieter
+        self.mix += if on { (full - self.mix) / if full > self.mix { 2.0 } else { 4.0 } } else { -self.mix / 8.0 };
         if self.mix < 0.01 {
             return;
         }
