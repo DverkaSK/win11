@@ -1,4 +1,5 @@
 //! The two denoisers, frame by frame: 960-point FFT, 480 hop, Vorbis window.
+use crate::rescue::Rescue;
 use crate::{vst, HOP};
 use ort::session::Session;
 use ort::value::TensorRef;
@@ -7,9 +8,9 @@ use std::path::Path;
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 use std::sync::{Arc, Mutex, OnceLock};
 
-const N: usize = 960;
-const BINS: usize = N / 2 + 1;
-const DELAY: usize = 4; // frames DPDFNet2 is behind OpenNC
+pub const N: usize = 960;
+pub const BINS: usize = N / 2 + 1;
+pub const DELAY: usize = 4; // frames DPDFNet2 is behind OpenNC
 const ND: usize = 160; // OpenNC: bins with deep filtering
 const NE: usize = 32;
 const ERB: [usize; NE] = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 5, 7, 7, 8, 10, 12, 13, 15, 18, 20, 24, 28, 31, 37, 42, 50, 56, 67];
@@ -82,6 +83,7 @@ pub struct Nets {
     ola: [f32; N],
     late: [[C; BINS]; DELAY], // OpenNC spectra waiting for DPDFNet2
     pos: usize,
+    rescue: Rescue,
 }
 
 fn session(env: &ort::environment::Environment, p: &Path) -> Option<Session> {
@@ -146,9 +148,10 @@ impl Nets {
             ola: [0.0; N],
             late: [[C::default(); BINS]; DELAY],
             pos: 0,
+            rescue: Rescue::new(),
         });
         let mut warm = [0f32; HOP]; // the first runs allocate: do it before the sound starts
-        if !n.process(&mut warm, 0.5) {
+        if !n.process(&mut warm, 0.5, 0.0) {
             return None;
         }
         let init = n.a.init.clone();
@@ -166,9 +169,11 @@ impl Nets {
         self.ola = [0.0; N];
         self.late = [[C::default(); BINS]; DELAY];
         self.pos = 0;
+        self.rescue.reset();
     }
 
-    pub fn process(&mut self, x: &mut [f32; HOP], blend: f32) -> bool {
+    pub fn process(&mut self, x: &mut [f32; HOP], blend: f32, laugh: f32) -> bool {
+        self.rescue.listen(x);
         self.frame.copy_within(HOP.., 0);
         self.frame[HOP..].copy_from_slice(x);
         let mut buf = [C::default(); N];
@@ -192,6 +197,7 @@ impl Nets {
         for k in 0..BINS {
             buf[k] = a[k] * blend + old[k] * (1.0 - blend);
         }
+        self.rescue.run(&spec, &mut buf, laugh);
         buf[0].im = 0.0;
         buf[N / 2].im = 0.0;
         for k in 1..N / 2 {

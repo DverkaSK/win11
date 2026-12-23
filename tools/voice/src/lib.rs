@@ -1,7 +1,7 @@
 //! Voice: a VST2 effect that makes a finished voice out of a raw microphone (written for a Fifine AM8 in Equalizer APO).
 //!
 //! 48 kHz mono mix -> two streaming neural denoisers on the same frames, blended (their mistakes differ, so the average
-//! has fewer artifacts than either) -> low cut, less mud, more air -> slow auto level -> soft compressor -> limiter.
+//! has fewer artifacts than either) -> laughter and shouts they cut are given back -> low cut, less mud, more air -> slow auto level -> fast rider -> soft compressor -> limiter.
 //! Models: DPDFNet2 48 kHz (Ceva, Apache-2.0) and OpenNC v1 (Apache-2.0), run by ONNX Runtime (MIT) on the CPU.
 //! Files next to the DLL, in the folder "voice": onnxruntime.dll, dpdfnet2.onnx, opennc.onnx. Without them, or at another
 //! sample rate, the sound passes through unchanged.
@@ -14,6 +14,7 @@
 
 mod dsp;
 mod nets;
+mod rescue;
 mod vst;
 
 use dsp::Post;
@@ -28,16 +29,17 @@ use std::time::Duration;
 pub const HOP: usize = 480;
 
 /// name, default
-pub const PARAMS: [(&str, f32); 9] = [
+pub const PARAMS: [(&str, f32); 10] = [
     ("Blend", 0.65),     // share of DPDFNet2 in the mix, the rest is OpenNC
     ("LowCut", 65.0),    // Hz
     ("Mud", -2.0),       // dB at 350 Hz
     ("Air", 3.0),        // dB above 9 kHz
-    ("Target", -16.0),   // dBFS, active speech before the compressor
+    ("Target", -12.0),   // dBFS, active speech before the rider and the compressor
     ("MaxGain", 32.0),   // dB, the most the auto level adds
     ("Threshold", -14.0), // dBFS, compressor
     ("Ratio", 2.0),
     ("Ceiling", -1.5), // dBFS, limiter
+    ("Laugh", 1.0),    // 1 = give back laughter and shouts the networks take for noise, 0 = leave it to them
 ];
 pub type Params = [f32; PARAMS.len()];
 
@@ -80,6 +82,7 @@ impl Voice {
         let Some(mut nets) = Nets::take() else { return };
         let mut post = Post::new(&self.params);
         let blend = self.params[0].clamp(0.0, 1.0);
+        let laugh = self.params[9].clamp(0.0, 1.0);
         let sh = Arc::new(Shared { q: Mutex::default(), wake: Condvar::new(), ready: Condvar::new(), stop: AtomicBool::new(false) });
         sh.q.lock().unwrap().output.extend(std::iter::repeat(0.0).take(HOP));
         let s = sh.clone();
@@ -104,7 +107,7 @@ impl Voice {
                         }
                     }
                     let ok = catch_unwind(AssertUnwindSafe(|| {
-                        if nets.process(&mut frame, blend) {
+                        if nets.process(&mut frame, blend, laugh) {
                             post.process(&mut frame);
                             true
                         } else {

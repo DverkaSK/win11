@@ -7,5 +7,6 @@
 # Parameters are plain values. Blend = share of DPDFNet2 in the mix; LowCut Hz; Mud = dB at 350 Hz (this voice on the
 # AM8 has 3 dB more there than studio speech); Air = dB above 9 kHz (where the AM8 rolls off); Target = dBFS the auto level
 # brings speech to, by at most MaxGain dB (it moves on speech only, so the room does not swell up in pauses);
+# Laugh 1 = give back laughter and shouts, which both networks take for noise and cut (0 = leave them cut);
 # Threshold / Ratio = compressor, dBFS; Ceiling = limiter, dBFS (Opus adds up to 0.5 dB on top).
-VSTPlugin: Library "Voice.dll" "Blend" 0.65 "LowCut" 65 "Mud" -2 "Air" 3 "Target" -16 "MaxGain" 32 "Threshold" -14 "Ratio" 2 "Ceiling" -1.5
+VSTPlugin: Library "Voice.dll" "Blend" 0.65 "LowCut" 65 "Mud" -2 "Air" 3 "Target" -12 "MaxGain" 32 "Threshold" -14 "Ratio" 2 "Ceiling" -1.5 "Laugh" 1
