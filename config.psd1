@@ -33,6 +33,7 @@
                          'AppData\Local\Programs\PrismLauncher')
 
     # --- Apps ----------------------------------------------------------------------------
+    Claudex          = $true                       # Codex CLI, Warp, framed input and live permissions
     WingetTimeoutMin = 20                          # per package in first-boot\setup.ps1; a hung download is killed and logged as 'timeout'
     # winget ids installed on the new system in addition to `winget export` of the old one.
     ExtraWingetIds   = @('Mozilla.Firefox.ru', 'DBeaver.DBeaver.Community', 'qBittorrent.qBittorrent',

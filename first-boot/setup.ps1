@@ -14,7 +14,13 @@ $log = Join-Path $here 'install-log.csv'
 'Id,Result,ExitCode' | Set-Content $log -Encoding UTF8
 Write-Host '== 1/4 Installing apps via winget ==' -ForegroundColor Cyan
 winget source update --disable-interactivity | Out-Null
-$ids = Get-Content (Join-Path $here 'apps.txt') | Where-Object { $_.Trim() }
+$ids = @(Get-Content (Join-Path $here 'apps.txt') | Where-Object { $_.Trim() })
+if ($cfg.Claudex) {
+    # The standalone Codex bin junction is skipped by robocopy /XJ.
+    if ('OpenAI.Codex' -notin $ids -and !(Get-Command codex.exe -ErrorAction SilentlyContinue) -and
+        !(Test-Path "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe")) { $ids += 'OpenAI.Codex' }
+    if ('Warp.Warp' -notin $ids) { $ids += 'Warp.Warp' }
+}
 $i = 0
 foreach ($id in $ids) {
     $i++; Write-Host ('[{0}/{1}] {2}' -f $i, $ids.Count, $id)
@@ -86,6 +92,10 @@ if ($cfg.ObsScenes) {   # before obs-replay.ps1: both write OBS config, neither 
 }
 if ($cfg.ObsReplay) {
     try { & (Join-Path $here 'obs-replay.ps1') } catch { Write-Host "OBS replay setup FAILED: $_" -ForegroundColor Red }
+}
+if ($cfg.Claudex) {
+    try { & (Join-Path $here 'claudex\install.ps1') }
+    catch { Write-Host "Claudex FAILED: $_  (rerun claudex\install.ps1 later)" -ForegroundColor Red }
 }
 if ($cfg.CleanDesktop) {
     Write-Host '== Desktop: delete all shortcuts ==' -ForegroundColor Cyan
