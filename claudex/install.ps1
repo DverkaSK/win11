@@ -8,7 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $codexDir = Join-Path $UserRoot '.codex'
-$frame = Join-Path $codexDir 'codex-frame'
+$launcherDir = Join-Path $codexDir 'claudex'
 $nl = [Environment]::NewLine
 
 # Preserve the original BOM and line endings, and avoid rewriting unchanged files.
@@ -69,12 +69,30 @@ Update-ClaudexFile (Join-Path $codexDir 'config.toml') {
 }
 if ($StatusOnly) { return }
 
-[void][IO.Directory]::CreateDirectory($frame)
-$exe = Join-Path $frame 'codex-frame.exe'
-$source = Join-Path $PSScriptRoot 'codex-frame.exe'
-if (!(Test-Path -LiteralPath $exe) -or (Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath $source).Hash) {
-    Copy-Item -LiteralPath $source -Destination $exe -Force
+[void][IO.Directory]::CreateDirectory($launcherDir)
+# Build once on install with the .NET Framework compiler included with Windows.
+# No compiler, launcher process or Go installation is required at session startup.
+$dll = Join-Path $launcherDir 'Claudex.dll'
+$cs = Join-Path $PSScriptRoot 'Claudex.cs'
+$installedCs = Join-Path $launcherDir 'Claudex.cs'
+if (!(Test-Path -LiteralPath $dll) -or !(Test-Path -LiteralPath $installedCs) -or
+    (Get-FileHash -LiteralPath $cs).Hash -ne (Get-FileHash -LiteralPath $installedCs).Hash) {
+    $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $build = Join-Path $launcherDir ([guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($build)
+    $built = Join-Path $build 'Claudex.dll'
+    try {
+        & $compiler /nologo /target:library /optimize+ "/out:$built" $cs
+        if ($LASTEXITCODE -ne 0) { throw 'Claudex compilation failed' }
+        if ([IO.File]::Exists($dll)) { [IO.File]::Replace($built, $dll, "$dll.claudex.bak") }
+        else { [IO.File]::Move($built, $dll) }
+        Copy-Item -LiteralPath $cs -Destination $installedCs -Force
+    } finally {
+        if ([IO.File]::Exists($built)) { [IO.File]::Delete($built) }
+        [IO.Directory]::Delete($build)
+    }
 }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'start.ps1') -Destination $launcherDir -Force
 
 $hook = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'profile.ps1')).Trim()
 foreach ($shell in 'WindowsPowerShell','PowerShell') {
@@ -89,6 +107,18 @@ foreach ($shell in 'WindowsPowerShell','PowerShell') {
             $stop = $text.IndexOf($end, $start)
             if ($stop -lt 0) { throw "Incomplete claudex block in $shell profile" }
             return $text.Remove($start, $stop + $end.Length - $start).Insert($start,$block)
+        }
+        # Match only the exact old unmarked hook. Keep unrelated user functions intact.
+        $newPath = '.codex\claudex\start.ps1'
+        $guard = '        $interactive = ($args.Count -eq 0 -or $args[0] -in @(''resume'',''fork'',''agents'',''--no-alt-screen''))'
+        $anchor = '        if ($MyInvocation.ExpectingInput)'
+        $legacy = $hook.Replace($anchor, $guard + $nl + $anchor).Replace('elseif (!', 'elseif ($interactive -and !')
+        foreach ($oldPath in '.codex\codex-frame\codex-frame.exe', '.codex\claudex\claudex.exe', $newPath) {
+            $pattern = [regex]::Escape($legacy.Replace($newPath,$oldPath).Replace([string][char]13,'')).Replace('\n','\r?\n')
+            $match = [regex]::Match($text, $pattern)
+            if ($match.Success) {
+                return $text.Remove($match.Index, $match.Length).Insert($match.Index, $block)
+            }
         }
         if ($text -match '(?im)^\s*function\s+(?:global:)?codex\s*[{(]') { throw "Existing codex function in $shell profile. Merge profile.ps1 manually." }
         $gap = if ($text.Length) { $nl } else { '' }
@@ -105,4 +135,4 @@ Update-ClaudexFile (Join-Path $LocalDir 'warp\Warp\config\keybindings.yaml') {
     $gap = if ($text.Length -and !$text.EndsWith([char]10)) { $nl } else { '' }
     return $text + $gap + $line + $nl
 }
-Write-Host 'Claudex: Codex Frame, permission indicators and Ctrl+V configured. Restart Warp.'
+Write-Host 'Claudex: PowerShell host, permission indicators and Ctrl+V configured. Restart Warp.'

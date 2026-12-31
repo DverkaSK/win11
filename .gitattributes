@@ -6,5 +6,4 @@
 *.cmd  text eol=crlf
 # OBS config exactly as OBS writes it (BOMs, line endings)
 first-boot/obs/** -text
-claudex/*.exe binary
-claudex/*.go text eol=lf
+claudex/*.cs text eol=crlf

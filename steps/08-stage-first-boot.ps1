@@ -6,7 +6,7 @@ New-Item -ItemType Directory -Force $mig | Out-Null
 Copy-Item "$script:RepoRoot\first-boot\*" $mig -Recurse -Force   # obs\ too, with its git-ignored secrets.psd1
 if ($cfg.Claudex) {
     $bundle = New-Item -ItemType Directory -Force (Join-Path $mig 'claudex')
-    foreach ($file in 'install.ps1', 'profile.ps1', 'codex-frame.exe', 'LICENSE-Go.txt', 'LICENSE-x-sys.txt') {
+    foreach ($file in 'install.ps1', 'profile.ps1', 'Claudex.cs', 'start.ps1') {
         Copy-Item -LiteralPath "$script:RepoRoot\claudex\$file" -Destination $bundle.FullName -Force
     }
 }
